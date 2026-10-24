@@ -15,6 +15,6 @@
     "test:hero": "node scripts/check-hero-match.cjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": "24.x"
   }
 }

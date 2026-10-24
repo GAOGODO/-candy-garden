@@ -662,7 +662,6 @@ body{display:grid;place-items:center;background:#e9e4ee;min-width:0}
 .map-page .map-heading .map-home{flex:none;white-space:nowrap;min-height:32px;padding-top:4px;align-self:flex-start}
 .map-page .map-heading h1{margin-top:0}
 .map-page .level-node>small{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.garden-sign{position:absolute;left:3%;bottom:0;width:clamp(78px,33cqw,129px);height:auto;z-index:20;object-fit:contain;pointer-events:none}
 .site-header .brand{white-space:nowrap}
 @container candy-viewport (max-width:360px){.site-header .brand{font-size:17px;gap:4px}.site-header .brand-mark{width:30px;height:30px}.header-tools{gap:0}.resource{padding-left:7px;padding-right:7px}}
 @container candy-viewport (max-height:500px){.mobile-goal .status-field{grid-template-rows:12px 27px 11px}.mobile-goal .level-return-label{height:27px;line-height:27px}.mobile-goal .level-number,.mobile-goal .move-counter>b,.mobile-goal .mobile-score>b{line-height:27px}.mobile-score-stars{height:11px;min-height:11px}}

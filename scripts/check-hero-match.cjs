@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const base=process.env.CANDY_URL||'http://192.168.2.39:5198/';
+const base=process.env.CANDY_URL||'http://127.0.0.1:5197/';
 const out=path.join(__dirname,'..','.runtime');
 async function profile(p){return p.evaluate(async()=>(await(await CandyProfiles(Candy,'candy-garden.profile.v1')).read()).profile);}
 async function phase(p,value){await p.waitForFunction(value=>document.querySelector('.hero-match-board')?.dataset.demoPhase===value,value);}

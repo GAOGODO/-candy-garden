@@ -13,7 +13,7 @@ if (lan && !privateAddress) {
   process.exit(1);
 }
 const host = lan ? privateAddress.address : '127.0.0.1';
-const allowed = new Set(['index.html','styles.css','engine.js','visuals.js','profile-store.js','feedback.js','app.js','flowers.js','PHOTOS.md','favicon.svg','garden-sign.png',...Array.from({length:50},(_,i)=>`bloom-${String(i+1).padStart(2,'0')}.jpg`)]);
+const allowed = new Set(require('./scripts/public-assets.cjs'));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown; charset=utf-8' };
 async function asset(request) {
   let name;

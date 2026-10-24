@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const base = (process.env.CANDY_URL || 'http://192.168.2.39:5198/').replace(/\/+$/, '');
+const base = (process.env.CANDY_URL || 'http://127.0.0.1:5197/').replace(/\/+$/, '');
 const out = path.join(__dirname, '..', '.runtime');
 const key = 'candy-garden.profile.v1';
 async function idle(page) { await page.waitForFunction(() => document.querySelector('#board')?.getAttribute('aria-busy') === 'false' && !document.querySelector('.modal')); }

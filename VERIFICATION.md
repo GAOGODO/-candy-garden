@@ -1,5 +1,7 @@
 # 验收记录
 
+> 历史验收记录：每节仅说明对应版本和当时执行的检查，早期测试数量、尺寸、邀请码及资源清单不代表当前版本。当前运行与部署方式见 README.md 与 TRIAL-DEPLOYMENT.md，最新检查见本文末尾。
+
 日期：2026-10-21。环境：Windows、Node.js、Chrome 无头浏览器；手机使用视口模拟，尚未进行真实设备验收。
 
 ## 核心规则
@@ -382,3 +384,15 @@ npm run build通过，生产资源已更新；布局检测无新增问题；loca
 本轮补充回归：check-browser 九组视口/安全区及多标签存储通过；check-experience 单屏布局、签到位置、指引/首次说明、50关入场及奖励库存通过。该脚本旧桌面高度断言由844同步为已采用的720，未改产品尺寸。
 
 2026-10-24 删除首页新增强调符号：主图中的三连框、交换箭头及额外提亮底色从标记和样式中移除。构建、语法与test:hero全流程通过，已查看更新后手机截图；交换/消除/补齐、静态降级及原有九颗主糖六颗散糖保持。
+
+## 2026-10-24 Vercel 部署与仓库整理
+
+- 新增 vercel.json：framework=null（Other）、npm run build、dist 输出，固定文件名资源使用 max-age=0 与 must-revalidate；Node.js 统一为 24.x。当前配置对照 Vercel 官方 schema 执行实例验证，无字段错误。
+- README 重写为当前规则和操作指南；部署文档统一为 Vercel 静态站点流程，并标明真实手机、微信及公网环境仍需验证。历史文档标记为对应版本的演进记录。
+- 构建与本地服务器共用 scripts/public-assets.cjs 资源清单。dist 每次重新生成，共60个文件，50张花卡照片和 PHOTOS.md 署名完整；旧木牌图片及未使用图集、照片归档到忽略的 .runtime，不再上传或构建。
+- 浏览器检查默认地址统一为 127.0.0.1:5197，保留 CANDY_URL、PLAYWRIGHT_MODULE、CHROME_PATH 覆盖，移除个人局域网地址默认值。
+- npm test：65 项通过；npm run build 成功。60 个生产资源均通过 HTTP 请求，并与源码、dist 逐字节一致；开发源码文档、配置与旧图片均不公开。
+- 对生产 dist 使用临时空闲端口顺序运行 check-browser.cjs、check-resume-map.cjs、test:tool-art、test:hero 全部通过：桌面/手机/短屏、安全区、多标签存储、存储降级、完整临时局跨刷新恢复/覆盖/防重复领奖、道具视觉和领取、首页动画及减少动态效果。
+- app.js、engine.js、profile-store.js、feedback.js、visuals.js、flowers.js 与先前上传版本的 SHA-256 完全一致；styles.css 仅删除未使用的 .garden-sign 规则。没有变更存档键、游戏规则或体力/全关试玩开关。
+
+本节只记录上述本地检查。Vercel 是否 Ready、实际域名和线上访问结果应以对应远端提交的部署状态为准。报告保存在 .runtime/deployment-cleanup-20261024/，不纳入网站或远端仓库。
