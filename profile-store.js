@@ -1,6 +1,10 @@
 /* One read/write transaction per change: tabs always mutate the latest profile. */
 window.CandyProfiles = async function (C, key) {
   let db, memory, revision = 0;
+  // A separate namespace prevents an already-open test build from overwriting
+  // formal progress. Never import the v1 test profile into this namespace.
+  const release = key === window.CandyProfiles.KEY ? 'formal-2026-10' : null;
+  const legacyKeys = release ? ['candy-garden.profile.v1'] : [];
   const listeners = new Set();
   const epoch = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const initial = () => {
@@ -15,7 +19,7 @@ window.CandyProfiles = async function (C, key) {
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error('存档数据库被占用'));
     });
-  } catch { memory = { profile: initial(), revision: 0, epoch: epoch() }; }
+  } catch { memory = { profile: initial(), revision: 0, epoch: epoch(), release }; }
   function transaction(change, initialize = false) {
     if (!db) {
       const next = structuredClone(memory);
@@ -30,11 +34,16 @@ window.CandyProfiles = async function (C, key) {
       request.onsuccess = () => {
         next = request.result || { profile: initial(), revision: 0, epoch: epoch() };
         try {
+          if (initialize && release && next.release !== release) {
+            // The new profile and one-time cleanup marker commit together.
+            for (const legacyKey of legacyKeys) store.delete(legacyKey);
+            next.release = release;
+          }
           if (change) {
             result = change(next.profile);
             next.revision++;
           }
-          if (change || (initialize && !request.result)) store.put(next, key);
+          if (change || initialize) store.put(next, key);
         } catch (error) { failure = error; tx.abort(); }
       };
       tx.oncomplete = () => resolve({ ...next, result });
@@ -43,13 +52,22 @@ window.CandyProfiles = async function (C, key) {
     });
   }
   // A browser may allow opening the database but deny the first write.
-  try { await transaction(null, true); } // Import the legacy save once, atomically.
-  catch { db?.close(); db = null; memory = { profile: initial(), revision: 0 }; }
+  let initialized;
+  try { initialized = await transaction(null, true); }
+  catch { db?.close(); db = null; memory = { profile: initial(), revision: 0, epoch: epoch(), release }; initialized = structuredClone(memory); }
+  function exportRecord(record) {
+    try {
+      // Save the formal profile before removing only this game's test backup.
+      localStorage.setItem(key, JSON.stringify(record.profile));
+      for (const legacyKey of legacyKeys) localStorage.removeItem(legacyKey);
+    } catch {}
+  }
+  exportRecord(initialized);
   async function read() { return transaction(); }
   async function update(change) {
     const record = await transaction(change);
     // Compatibility export and cross-tab signal. IndexedDB remains authoritative.
-    if (db) try { localStorage.setItem(key, JSON.stringify(record.profile)); } catch {}
+    exportRecord(record);
     return record;
   }
   async function notify() {
@@ -77,3 +95,4 @@ window.CandyProfiles = async function (C, key) {
     reset(profile) { Object.keys(profile).forEach(k => delete profile[k]); Object.assign(profile, C.newProfile(), { resetId: epoch() }); }
   };
 };
+window.CandyProfiles.KEY = 'candy-garden.profile.v2';

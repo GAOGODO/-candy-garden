@@ -1,23 +1,23 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof module === 'object' && module.exports ? require('./level-rules.js') : root.CandyLevels, typeof module === 'object' && module.exports ? require('./collections-data.js') : root.CandyCollections);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Candy = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (levelRules, collectionData) {
   'use strict';
   const SIZE = 8, CELLS = 64;
   const names = ['草莓糖', '柠檬糖', '蓝莓糖', '青苹果糖', '葡萄糖', '橘子糖'];
   const chapters = ['糖果花园', '柠檬溪谷', '薄荷森林', '莓果山丘', '星糖城堡'];
   const chapterRules = [
     { colors: 5, moves: { color: 25, ice: 25, collect: 25 }, targets: { color: 30, ice: 8, collect: 3 }, spawnEvery: 4,
-      difficulty: '简单', description: '五色入门，步数宽裕，学习收集与解冻。', representatives: [1, 9, 5] },
+      difficulty: '简单', description: '五色入门，先热身再挑战；第 6 关放松，第 10 关规划落点。', representatives: [1, 9, 5] },
     { colors: 6, moves: { color: 24, ice: 24, collect: 22 }, targets: { color: 36, ice: 10, collect: 6 }, spawnEvery: 2,
-      difficulty: '普通', description: '增加第六色，收集数量提升，小熊糖更频繁出现。', representatives: [11, 12, 15] },
+      difficulty: '普通', description: '增加第六色，穿过横向冰带，沿小熊糖通道练习竖糖。', representatives: [11, 12, 15] },
     { colors: 6, moves: { color: 22, ice: 22, collect: 21 }, targets: { color: 42, ice: 12, collect: 7 }, spawnEvery: 1,
-      difficulty: '进阶', description: '步数收紧，连续小熊糖和更多冰块考验消除规划。', representatives: [22, 24, 25] },
+      difficulty: '进阶', description: '冰块分布更丰富，留意清除顺序；章末集中挑战解冻。', representatives: [22, 24, 25] },
     { colors: 6, moves: { color: 20, ice: 20, collect: 20 }, targets: { color: 48, ice: 16, collect: 8 }, spawnEvery: 1,
-      difficulty: '困难', description: '目标继续增加，冰块覆盖扩大，需要善用特殊糖果。', representatives: [31, 33, 35] },
+      difficulty: '困难', description: '收集目标增加，舒缓关后逐步加压，章末考验多通道落点。', representatives: [31, 33, 35] },
     { colors: 6, moves: { color: 18, ice: 18, collect: 19 }, targets: { color: 54, ice: 20, collect: 9 }, spawnEvery: 1,
-      difficulty: '挑战', description: '最少步数与最多目标，组合消除和落点安排更关键。', representatives: [41, 42, 45] }
+      difficulty: '挑战', description: '目标更高，横竖冰带与多通道交替，善用特殊糖完成收官。', representatives: [41, 42, 45] }
   ];
   function chapterInfo(index) {
     if (!Number.isInteger(index) || index < 0 || index >= chapters.length) throw new Error('章节不存在');
@@ -35,7 +35,7 @@
     if (!Number.isFinite(score) || score <= 0) return 0;
     return 1 + cfg.starScores.filter(threshold => score >= threshold).length;
   }
-  function levelConfig(id) {
+  function legacyLevelConfig(id) {
     if (!Number.isInteger(id) || id < 1 || id > 50) throw new Error('关卡不存在');
     const type = id === 30 ? 'ice' : id % 5 === 0 ? 'collect' : id >= 8 && id % 3 === 0 ? 'ice' : 'color';
     const chapterIndex = Math.floor((id - 1) / 10), rule = chapterRules[chapterIndex];
@@ -48,6 +48,7 @@
       item: id === 30 ? 'shuffle' : id % 15 === 0 ? 'hammer' : id % 10 === 0 ? 'shuffle' : null,
       difficulty: rule.difficulty, chapter: chapters[chapterIndex] };
   }
+  function levelConfig(id) { return levelRules.adjust(legacyLevelConfig(id)); }
   function findMatches(board) {
     const groups = [];
     for (let direction = 0; direction < 2; direction++) {
@@ -67,12 +68,14 @@
     return groups;
   }
   class Game {
-    constructor(id, random = Math.random, { randomDrops = true } = {}) {
+    constructor(id, random = Math.random, { randomDrops = true, collection = 'flowers' } = {}) {
       this.config = levelConfig(id); this.random = random; this.randomDrops = randomDrops; this.sequence = 0;
+      this.dropCount = 0; this.collection = collectionTypes.includes(collection) ? collection : 'flowers';
       this.board = []; this.ice = new Set(this.config.ice); this.moves = this.config.moves;
       this.progress = 0; this.score = 0; this.combo = 0; this.maxCombo = 0;
       this.comboCoins = 0; this.turns = 0; this.spawned = 0; this.state = 'playing';
       this.bonusComplete = false; this.bonusUsed = 0;
+      this.specialBonusIds = null; this.specialBonusComplete = false;
       this.collectedItems = { hammer: 0, shuffle: 0, moves: 0 };
       this.awardedItems = { hammer: 0, shuffle: 0, moves: 0 };
       this.pickupRun = `run-${globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random().toString(36).slice(2)}`;
@@ -82,11 +85,19 @@
     tile(color = Math.floor(this.random() * this.config.colors), special = null) { return { id: ++this.sequence, color, special }; }
     // Inventory tools occupy a cell and never participate in color matches.
     addRandomDrop(at) {
-      const types = Object.keys(prices), item = types[Math.floor(this.random() * types.length)];
+      // Keep extra moves rarer: hammer 45%, shuffle 45%, extra moves 10%.
+      const roll = this.random(), item = roll < .45 ? 'hammer' : roll < .9 ? 'shuffle' : 'moves';
       this.board[at] = {...this.board[at], color: -3, special: null, drop: item};
+      this.dropCount++;
       return { type: 'pickup', item, at, random: true };
     }
-    generate(gifts = true) {
+    generate() {
+      const opening = levelRules.openingColors(this.config, this.random);
+      if (opening) {
+        this.board = opening.map(color => this.tile(color));
+        if (this.config.type === 'collect') { this.board[this.config.collectStart ?? 3] = this.tile(-1, 'star'); this.spawned = 1; }
+        if (!findMatches(this.board).length && this.hint()) return;
+      }
       for (let attempt = 0; attempt < 200; attempt++) {
         this.board = [];
         for (let i = 0; i < 64; i++) {
@@ -95,18 +106,8 @@
             !(i > 15 && this.board[i - 8]?.color === c && this.board[i - 16]?.color === c));
           this.board.push(this.tile(options[Math.floor(this.random() * options.length)]));
         }
-        if (this.config.type === 'collect') { this.board[3] = this.tile(-1, 'star'); this.spawned = 1; }
+        if (this.config.type === 'collect') { this.board[this.config.collectStart ?? 3] = this.tile(-1, 'star'); this.spawned = 1; }
         if (this.hint()) {
-          if (gifts && this.randomDrops) {
-            const eligible = this.board.flatMap((tile, at) => !tile.special && !this.ice.has(at) ? [at] : []);
-            const offset = Math.floor(this.random() * eligible.length);
-            for(let n=0;n<eligible.length;n++) {
-              const at=eligible[(offset+n)%eligible.length], original=this.board[at];
-              this.addRandomDrop(at);
-              if(this.hint())break;
-              this.board[at]=original;
-            }
-          }
           return;
         }
       }
@@ -136,14 +137,15 @@
     serialize() {
       if(this.state!=='playing')return null;
       const fields=['sequence','moves','progress','score','combo','maxCombo','comboCoins','turns','spawned','lastSpawnTurn','bonusUsed','startedAt','pickupRun','randomDrops'];
-      return {version:1,id:this.config.id,state:'playing',board:cloneBoard(this.board),ice:[...this.ice],
+      return {version:1,rulesVersion:this.config.rulesVersion ?? 1,id:this.config.id,state:'playing',collection:this.collection,dropCount:this.dropCount,board:cloneBoard(this.board),ice:[...this.ice],
         ...Object.fromEntries(fields.map(key=>[key,this[key] ?? (key==='lastSpawnTurn'?-1:0)])),
         collectedItems:{...this.collectedItems},awardedItems:{...this.awardedItems},used:{...this.used}};
     }
     static restore(saved, random=Math.random) {
       if(!saved || saved.version!==1 || saved.state!=='playing' || !Number.isInteger(saved.id) || saved.id<1 || saved.id>50)return null;
       if(!/^run-[A-Za-z0-9-]{1,90}$/.test(saved.pickupRun) || !Array.isArray(saved.board) || saved.board.length!==64 || !Array.isArray(saved.ice))return null;
-      const config=levelConfig(saved.id),validCount=(n,max=1e9)=>Number.isInteger(n)&&n>=0&&n<=max;
+      if(saved.rulesVersion!==undefined && ![1,2].includes(saved.rulesVersion))return null;
+      const config=saved.rulesVersion===2?levelConfig(saved.id):legacyLevelConfig(saved.id),validCount=(n,max=1e9)=>Number.isInteger(n)&&n>=0&&n<=max;
       const ids=new Set(),specials=['row','col','bomb','rainbow','star'];
       for(const tile of saved.board) {
         if(!tile || !validCount(tile.id) || !tile.id || ids.has(tile.id))return null;
@@ -161,9 +163,11 @@
       if(Object.keys(prices).some(item=>saved.awardedItems[item]>saved.collectedItems[item]))return null;
       const game=Object.create(Game.prototype);
       Object.assign(game,Object.fromEntries(fields.map(key=>[key,saved[key]])),{config,random,state:'playing',
+        collection:collectionTypes.includes(saved.collection)?saved.collection:'flowers',
+        dropCount:Math.max(validCount(saved.dropCount)?saved.dropCount:0,saved.board.filter(tile=>tile.drop).length+Object.values(saved.collectedItems).reduce((a,b)=>a+b,0)),
         board:saved.board.map(tile=>({id:tile.id,color:tile.color,special:tile.special,...(tile.drop?{drop:tile.drop}:{})})),
         ice:new Set(saved.ice),lastSpawnTurn:saved.lastSpawnTurn,pickupRun:saved.pickupRun,randomDrops:saved.randomDrops!==false,
-        bonusComplete:false,bonusUsed:saved.bonusUsed,
+        bonusComplete:false,bonusUsed:saved.bonusUsed,specialBonusIds:null,specialBonusComplete:false,
         collectedItems:{...saved.collectedItems},awardedItems:{...saved.awardedItems},used:{...saved.used}});
       return game.hint()?game:null;
     }
@@ -184,7 +188,8 @@
         const sources = [a, b].map(at => ({ type: this.board[at].special || 'normal', at, tile: {...this.board[at]} }));
         const sourceTypes = sources.map(source => source.type), area = this.comboArea(a, b);
         const pattern = sourceTypes.includes('rainbow') ? sourceTypes.every(type => type === 'rainbow') ? 'rainbow-all' : sourceTypes.includes('normal') ? 'rainbow-color' : 'rainbow-special'
-          : sourceTypes.every(type => type === 'bomb') ? 'blast' : sourceTypes.includes('bomb') ? 'triple-cross' : 'cross';
+          : sourceTypes.every(type => type === 'bomb') ? 'blast' : sourceTypes.includes('bomb') ? sourceTypes.includes('row') ? 'triple-row' : 'triple-col'
+          : sourceTypes.every(type => type === 'row') ? 'row' : sourceTypes.every(type => type === 'col') ? 'col' : 'cross';
         this.clear(area, new Map(), frames, [{ type: 'combo', at: b, cells: [...area], sources, sourceTypes, pattern }]); this.fill(frames);
       }
       created = this.resolve(frames, [b, a]);
@@ -207,8 +212,14 @@
         } });
       } else if (x.special === 'bomb' && y.special === 'bomb') addRect(b, 2);
       else if (x.special === 'bomb' || y.special === 'bomb') {
-        const row = Math.floor(b / 8), col = b % 8;
-        for (let i = 0; i < 64; i++) if (Math.abs(Math.floor(i / 8) - row) <= 1 || Math.abs(i % 8 - col) <= 1) area.add(i);
+        const horizontal = x.special === 'row' || y.special === 'row';
+        const line = horizontal ? Math.floor(b / 8) : b % 8;
+        for (let i = 0; i < 64; i++) if (Math.abs((horizontal ? Math.floor(i / 8) : i % 8) - line) <= 1) area.add(i);
+      } else if (x.special === y.special && ['row', 'col'].includes(x.special)) {
+        // Each stripe keeps its own line; coincident lines are cleared once.
+        const horizontal = x.special === 'row', lineOf = i => horizontal ? Math.floor(i / 8) : i % 8;
+        const lines = new Set([lineOf(a), lineOf(b)]);
+        for (let i = 0; i < 64; i++) if (lines.has(lineOf(i))) area.add(i);
       } else {
         for (let i = 0; i < 64; i++) if (Math.floor(i / 8) === Math.floor(b / 8) || i % 8 === b % 8) area.add(i);
       }
@@ -234,7 +245,7 @@
           const straight5 = component.groups.find(g => g.cells.length >= 5);
           const four = component.groups.find(g => g.cells.length >= 4);
           const crossing = component.groups.length > 1;
-          if (!straight5 && !crossing && !four) continue;
+          if (this.suppressSpecialSpawns || !straight5 && !crossing && !four) continue;
           const cells = [...component.cells];
           const at = preferred.find(i => component.cells.has(i)) ?? cells[Math.floor(cells.length / 2)];
           const special = straight5 ? 'rainbow' : crossing ? 'bomb' : four.direction;
@@ -297,14 +308,22 @@
       const created = [...spawns].map(([at, tile]) => ({ type: tile.special, at }));
       frames.push(this.snapshot('clear', { removed: [...area], combo: this.combo, broken: [...broken], iceBefore, effects: effects.filter(effect => effect.cells.length), created, pickups }));
       area.forEach(i => { this.board[i] = spawns.get(i) || null; });
+      this.captureWinSpecials();
     }
     fill(frames) {
+      const before = cloneBoard(this.board);
       const previousIds = new Set(this.board.filter(Boolean).map(tile => tile.id));
       const fall = () => {
         for (let c = 0; c < 8; c++) {
           const keep = [];
-          for (let r = 7; r >= 0; r--) if (this.board[r * 8 + c]) keep.push(this.board[r * 8 + c]);
-          for (let r = 7; r >= 0; r--) this.board[r * 8 + c] = keep[7 - r] || this.tile();
+          for (let r = 7; r >= 0; r--) {
+            const at = r * 8 + c;
+            if (this.board[at]) keep.push(this.board[at]);
+          }
+          for (let r = 7; r >= 0; r--) {
+            const at = r * 8 + c;
+            this.board[at] = keep[7 - r] || this.tile();
+          }
         }
       };
       const effects = [], created = [];
@@ -312,24 +331,33 @@
       for (let times = 0; times < 8; times++) {
         const bottom = Array.from({ length: 8 }, (_, c) => 56 + c).filter(i => this.board[i]?.special === 'star');
         if (!bottom.length) break;
-        bottom.forEach(i => { this.board[i] = null; this.progress++; this.score += 500; effects.push({ type: 'collect', at: i, cells: [i] }); }); fall();
+        bottom.forEach(i => { this.board[i] = null; this.progress++; this.score += 500; effects.push({ type: 'collect', at: i, cells: [i] }); });
+        this.captureWinSpecials(); fall();
       }
       if (this.config.type === 'collect' && this.turns >= this.config.spawnEvery && this.lastSpawnTurn !== this.turns && this.spawned < Math.min(this.config.target, 1 + Math.floor(this.turns / this.config.spawnEvery))) {
-        const options = Array.from({ length: 8 }, (_, c) => c).filter(c => this.board[c] && !this.board[c].special && !this.board[c].drop);
+        const options = Array.from({ length: 8 }, (_, c) => c).filter(c => (!this.config.collectColumns || this.config.collectColumns.includes(c)) && this.board[c] && !this.board[c].special && !this.board[c].drop);
         if (options.length) { const at = options[Math.floor(this.random() * options.length)]; this.board[at] = this.tile(-1, 'star'); this.spawned++; this.lastSpawnTurn = this.turns; created.push({ type: 'star', at }); }
       }
-      // Two-percent chance per newly refilled candy; at most three uncollected pickups on the board.
-      // Won boards only resolve meteor rewards and do not receive additional random gifts.
+      // Half-percent chance per newly refilled candy, with a lifetime cap of two per round.
+      // Won boards resolve their remaining powers and meteor rewards without new random gifts.
       if (this.randomDrops && this.state === 'playing') {
-        let pickups = this.board.filter(tile => tile.drop).length;
-        for (let at = 0; at < 64 && pickups < 3; at++) {
+        for (let at = 0; at < 64 && this.dropCount < 2; at++) {
           const tile = this.board[at];
-          if (!previousIds.has(tile.id) && !tile.special && !tile.drop && !this.ice.has(at) && this.random() < .02) {
-            created.push(this.addRandomDrop(at)); pickups++;
+          if (!previousIds.has(tile.id) && !tile.special && !tile.drop && !this.ice.has(at) && this.random() < .005) {
+            created.push(this.addRandomDrop(at));
           }
         }
       }
-      frames.push(this.snapshot('fall', { effects, created }));
+      const origins = new Map(before.flatMap((tile, at) => tile ? [[tile.id, at]] : [])), movements = [];
+      for (let column = 0; column < 8; column++) {
+        const arrivals = this.board.flatMap((tile, at) => at % 8 === column && !origins.has(tile.id) ? [at] : []);
+        for (let row = 0; row < 8; row++) {
+          const at = row * 8 + column, tile = this.board[at], origin = origins.get(tile.id);
+          const fromRow = origin === undefined ? arrivals.indexOf(at) - arrivals.length : Math.floor(origin / 8);
+          if (fromRow !== row) movements.push({ id: tile.id, at, column, fromRow, toRow: row, fresh: origin === undefined });
+        }
+      }
+      frames.push(this.snapshot('fall', { before, movements, effects, created }));
     }
     shuffle(frames = []) {
       const originals = cloneBoard(this.board);
@@ -350,7 +378,11 @@
       this.resolve(frames); frames.push(this.snapshot('shuffle', {before: originals})); return frames;
     }
     finish(frames) {
-      if (this.progress >= this.config.target) { this.state = 'won'; this.bonusComplete = this.moves <= 0; }
+      if (this.progress >= this.config.target) {
+        this.state = 'won'; this.captureWinSpecials();
+        this.specialBonusComplete = !this.hasPendingSpecialBonus();
+        this.bonusComplete = this.moves <= 0 && this.specialBonusComplete;
+      }
       else if (this.moves <= 0) this.state = 'lost';
       else if (!this.hint()) this.shuffle(frames);
     }
@@ -363,10 +395,40 @@
       if (item === 'hammer') { this.combo = 1; this.clear(new Set([position]), new Map(), frames); this.fill(frames); this.resolve(frames); }
       this.finish(frames); return frames;
     }
+    captureWinSpecials() {
+      if (this.specialBonusIds !== null || this.progress < this.config.target && this.state !== 'won') return;
+      // Freeze identities at the first completed objective, before refill cascades
+      // can create additional powers. Positions may change until activation.
+      this.specialBonusIds = this.board.filter(tile => ['row', 'col', 'bomb', 'rainbow'].includes(tile?.special)).map(tile => tile.id);
+    }
+    hasPendingSpecialBonus() {
+      if (this.specialBonusComplete) return false;
+      const ids = this.specialBonusIds === null ? null : new Set(this.specialBonusIds);
+      return this.board.some(tile => ['row', 'col', 'bomb', 'rainbow'].includes(tile?.special) && (!ids || ids.has(tile.id)));
+    }
+    nextSpecialBonus() {
+      if (this.state !== 'won' || this.specialBonusComplete || this.settled) return [];
+      this.captureWinSpecials();
+      const frames = [];
+      const ids = new Set(this.specialBonusIds);
+      const pending = this.board.flatMap((tile, at) => tile && ids.has(tile.id) && ['row', 'col', 'bomb', 'rainbow'].includes(tile.special) ? [at] : []);
+      if (pending.length) {
+        // Every remaining original power shares one activation wave. Identities
+        // still exclude newly generated powers from this first sweep.
+        this.combo = 1;
+        this.clear(new Set(pending), new Map(), frames);
+        this.fill(frames); this.resolve(frames);
+      }
+      this.specialBonusComplete = true;
+      if (this.moves <= 0) this.bonusComplete = true;
+      return frames.map(frame => ({ ...frame, bonus: true, bonusPhase: 'specials' }));
+    }
     nextBonus() {
-      if (this.state !== 'won' || this.bonusComplete || this.settled) return [];
+      if (this.state !== 'won' || this.settled) return [];
+      const specialFrames = this.nextSpecialBonus();
+      if (this.bonusComplete) return specialFrames;
       const eligible = this.board.flatMap((tile, at) => tile && tile.special !== 'star' ? [at] : []);
-      if (this.moves <= 0 || !eligible.length) { this.moves = 0; this.bonusComplete = true; return []; }
+      if (this.moves <= 0 || !eligible.length) { this.moves = 0; this.bonusComplete = true; return specialFrames; }
       const count = this.moves, targets = []; let pool = [...eligible];
       for (let i=0;i<count;i++) {
         if (!pool.length) pool = [...eligible];
@@ -379,18 +441,43 @@
       frames[1].simultaneous = true;
       this.fill(frames); this.resolve(frames);
       this.bonusComplete = true;
-      return frames.map(frame => ({ ...frame, bonus: true }));
+      return [...specialFrames, ...frames.map(frame => ({ ...frame, bonus: true, bonusPhase: 'moves' }))];
+    }
+    hasRemainingSpecials() { return this.board.some(tile => ['row', 'col', 'bomb', 'rainbow'].includes(tile?.special)); }
+    nextCleanup() {
+      if (this.state !== 'won' || !this.bonusComplete || this.settled || this.cleanupComplete) return [];
+      const pending = this.board.flatMap((tile, at) => ['row', 'col', 'bomb', 'rainbow'].includes(tile?.special) ? [at] : []);
+      const frames = [];
+      this.suppressSpecialSpawns = true;
+      try {
+        if (pending.length) {
+          this.combo = 1;
+          this.clear(new Set(pending), new Map(), frames); this.fill(frames); this.resolve(frames);
+        }
+        this.cleanupComplete = true;
+      } finally { this.suppressSpecialSpawns = false; }
+      return frames.map(frame => ({ ...frame, bonus: true, bonusPhase: 'cleanup' }));
     }
     get stars() { return Math.max(this.state === 'won' ? 1 : 0, scoreStars(this.score, this.config)); }
   }
   const DAY = 86400000, ENERGY_INTERVAL = 30 * 60 * 1000;
-  const TEST_UNLIMITED_ENERGY = true;
+  const TEST_UNLIMITED_ENERGY = false;
   // Temporary access only: saved progression remains intact when this is disabled.
-  const TEST_ALL_LEVELS_UNLOCKED = true;
+  const TEST_ALL_LEVELS_UNLOCKED = false;
   function dateKey(now) { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function yesterdayKey(now) { const d = new Date(now); d.setDate(d.getDate() - 1); return dateKey(d); }
+  const collectionTypes = ['flowers', 'animals', 'trees'];
+  const COLLECTION_ORDER_VERSION = 2;
+  const legacyTreeLevels = new Map(collectionData.trees.map((entry,index)=>[entry.legacyId,index+1]));
+  function normalizeCollections(p) {
+    if (!p.collections) p.collections = { flowers:Object.keys(p.stars || {}).filter(id=>p.stars[id]>0).map(Number), animals:[], trees:[] };
+    for (const type of collectionTypes) p.collections[type] = [...new Set((Array.isArray(p.collections[type])?p.collections[type]:[]).filter(id=>Number.isInteger(id)&&id>=1&&id<=50))].sort((a,b)=>a-b);
+    if(p.collectionOrderVersion!==COLLECTION_ORDER_VERSION){p.collections.trees=p.collections.trees.map(id=>legacyTreeLevels.get(id)||id).sort((a,b)=>a-b);p.collectionOrderVersion=COLLECTION_ORDER_VERSION;}
+    if (!collectionTypes.includes(p.selectedCollection)) p.selectedCollection='flowers';
+  }
   function newProfile(now = Date.now()) {
-    return { version: 1, coins: 0, energy: 5, energyAt: now, unlocked: 1, lastLevel: 1, stars: {}, inventory: { hammer: 2, shuffle: 1, moves: 0 }, pickupReceipts: {}, settledRuns: [], guide: false, seenSpecials: [],
+    return { version: 1, coins: 0, energy: 5, energyAt: now, unlocked: 1, lastLevel: 1, stars: {}, inventory: { hammer: 2, shuffle: 2, moves: 2 }, pickupReceipts: {}, settledRuns: [], guide: false, seenSpecials: [],
+      collectionOrderVersion:COLLECTION_ORDER_VERSION, selectedCollection:'flowers', collections:{flowers:[],animals:[],trees:[]},
       dailyDate: '', dailyStreak: 0, streak: 0, settings: { sound: true, motion: true }, events: [], active: null, temporary: null };
   }
   function normalizeProfile(value, now = Date.now()) {
@@ -400,6 +487,7 @@
     p.energyAt = n(value.energyAt, 0, now, now); p.unlocked = n(value.unlocked, 1, 50, 1);
     p.lastLevel = n(value.lastLevel, 1, 50, p.unlocked);
     for (let i = 1; i <= 50; i++) if (value.stars?.[i]) p.stars[i] = n(value.stars[i], 1, 3, 1);
+    p.collectionOrderVersion=value.collectionOrderVersion;p.collections=value.collections ? {...value.collections} : null; p.selectedCollection=value.selectedCollection; normalizeCollections(p);
     for (const key of Object.keys(prices)) p.inventory[key] = n(value.inventory?.[key], 0, 10000, p.inventory[key]);
     if(value.pickupReceipts && typeof value.pickupReceipts==='object' && !Array.isArray(value.pickupReceipts)) {
       for(const [run,totals] of Object.entries(value.pickupReceipts).slice(-100)) if(/^run-[A-Za-z0-9-]{1,90}$/.test(run) && totals && typeof totals==='object')
@@ -423,14 +511,14 @@
     const count = Math.floor(Math.max(0, now - p.energyAt) / ENERGY_INTERVAL);
     if (count) { p.energy = Math.min(5, p.energy + count); p.energyAt = p.energy === 5 ? now : p.energyAt + count * ENERGY_INTERVAL; }
   }
-  function canEnterLevel(p, id, allowAll = TEST_ALL_LEVELS_UNLOCKED) {
-    return Number.isInteger(id) && id >= 1 && id <= 50 && (allowAll || id <= p.unlocked);
+  function canEnterLevel(p, id) {
+    return Number.isInteger(id) && id >= 1 && id <= 50 && id <= p.unlocked;
   }
-  function resumeLevel(p, allowAll = TEST_ALL_LEVELS_UNLOCKED) {
-    return canEnterLevel(p, p.lastLevel, allowAll) ? p.lastLevel : p.unlocked;
+  function resumeLevel(p) {
+    return canEnterLevel(p, p.lastLevel) ? p.lastLevel : p.unlocked;
   }
-  function enterLevel(p, id, now = Date.now(), allowAll = TEST_ALL_LEVELS_UNLOCKED) {
-    refreshEnergy(p, now); if (!canEnterLevel(p, id, allowAll) || (!TEST_UNLIMITED_ENERGY && p.energy < 1)) return false;
+  function enterLevel(p, id, now = Date.now()) {
+    refreshEnergy(p, now); if (!canEnterLevel(p, id) || (!TEST_UNLIMITED_ENERGY && p.energy < 1)) return false;
     if (!TEST_UNLIMITED_ENERGY) {
       if (p.energy === 5) p.energyAt = now;
       p.energy--;
@@ -444,7 +532,7 @@
     p.dailyDate = dateKey(now); p.coins += reward; return reward;
   }
   function settle(p, game) {
-    if (game.settled || !['won', 'lost'].includes(game.state) || game.state === 'won' && !game.bonusComplete) return null;
+    if (game.settled || !['won', 'lost'].includes(game.state) || game.state === 'won' && (!game.bonusComplete || game.hasPendingSpecialBonus() || game.hasRemainingSpecials())) return null;
     const run=typeof game.pickupRun==='string' && /^run-[A-Za-z0-9-]{1,90}$/.test(game.pickupRun)?game.pickupRun:null;
     p.settledRuns ||= [];
     if(run && p.settledRuns.includes(run))return null;
@@ -452,6 +540,9 @@
     game.settled = true; p.active = null; p.temporary = null;
     if (game.state === 'lost') { p.streak = 0; return { coins: 0, stars: 0, item: null }; }
     const first = !p.stars[game.config.id];
+    normalizeCollections(p);
+    const collection=collectionTypes.includes(game.collection)?game.collection:'flowers', collectionNew=!p.collections[collection].includes(game.config.id);
+    if(collectionNew)p.collections[collection].push(game.config.id);
     p.stars[game.config.id] = Math.max(p.stars[game.config.id] || 0, game.stars);
     while (p.unlocked < 50 && p.stars[p.unlocked]) p.unlocked++;
     p.lastLevel = Math.min(50, game.config.id + 1); p.streak++;
@@ -460,7 +551,7 @@
     const item = first ? game.config.item : null;
     const coins = base + game.comboCoins + streakBonus; p.coins += coins;
     if (item) p.inventory[item]++;
-    return { coins, base, combo: game.comboCoins, streakBonus, stars: game.stars, item, first };
+    return { coins, base, combo: game.comboCoins, streakBonus, stars: game.stars, item, first, collection, collectionNew };
   }
   // Called within the profile store's atomic transaction; cumulative receipts make retries safe.
   function awardPickups(p, run, totals) {
@@ -486,5 +577,5 @@
     return true;
   }
   function buy(p, item) { if (!Object.hasOwn(prices, item) || p.coins < prices[item]) return false; p.coins -= prices[item]; p.inventory[item]++; return true; }
-  return { Game, SIZE, scoreStars, names, chapters, chapterInfo, prices, findMatches, levelConfig, adjacent, cloneBoard, newProfile, normalizeProfile, refreshEnergy, canEnterLevel, resumeLevel, enterLevel, claimDaily, settle, buy, awardPickups, saveTemporary, dateKey, yesterdayKey, ENERGY_INTERVAL, DAY, TEST_UNLIMITED_ENERGY, TEST_ALL_LEVELS_UNLOCKED };
+  return { Game, SIZE, scoreStars, names, chapters, chapterInfo, prices, findMatches, levelConfig, adjacent, cloneBoard, newProfile, normalizeProfile, normalizeCollections, collectionTypes, refreshEnergy, canEnterLevel, resumeLevel, enterLevel, claimDaily, settle, buy, awardPickups, saveTemporary, dateKey, yesterdayKey, ENERGY_INTERVAL, DAY, TEST_UNLIMITED_ENERGY, TEST_ALL_LEVELS_UNLOCKED };
 });

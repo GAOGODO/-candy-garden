@@ -2,6 +2,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),C=require('
 const rng=(seed=12)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 function bare(){const g=new C.Game(1,rng(),{randomDrops:false});g.board=Array.from({length:64},(_,i)=>g.tile((i%8+Math.floor(i/8)*2)%g.config.colors));return g;}
 function tool(g,at,item){g.board[at]=g.tile(-3);g.board[at].drop=item;}
+test('随机道具中加5步约占10%，锤子与洗牌保持接近等量',()=>{
+ const g=bare();g.random=rng(20261029);const counts={hammer:0,shuffle:0,moves:0};
+ for(let i=0;i<10000;i++)counts[g.addRandomDrop(0).item]++;
+ assert.ok(counts.moves>=800&&counts.moves<=1200,JSON.stringify(counts));
+ for(const item of ['hammer','shuffle'])assert.ok(counts[item]>=4200&&counts[item]<=4800,JSON.stringify(counts));
+});
 test('独立道具无糖果颜色、不参与三连和彩虹组合',()=>{
  const g=bare();tool(g,1,'hammer');g.board[0]=g.tile(0);g.board[2]=g.tile(0);assert.equal(C.findMatches(g.board).some(m=>m.cells.includes(1)),false);
  g.board[0]=g.tile(-2,'rainbow');assert.equal(g.isCombo(0,1),false);assert.equal(g.swap(0,1).valid,false);assert.equal(g.collectedItems.hammer,0);

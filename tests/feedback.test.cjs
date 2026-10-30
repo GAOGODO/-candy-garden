@@ -17,7 +17,7 @@ test('真实引擎特殊交换保留彩虹、方向和爆炸身份', () => {
   for (const [a, b, expected] of [
     ['rainbow', null, ['rainbow']], ['rainbow', 'row', ['rainbow', 'row']],
     ['rainbow', 'rainbow', ['rainbow', 'combo']], ['row', 'col', ['row', 'col']],
-    ['row', 'bomb', ['row', 'col', 'bomb']], ['bomb', 'bomb', ['bomb', 'combo']]
+    ['row', 'bomb', ['row', 'combo']], ['col', 'bomb', ['col', 'combo']], ['bomb', 'bomb', ['bomb', 'combo']]
   ]) {
     const g = new C.Game(11); g.config.target = 9999;
     g.board = Array.from({ length: 64 }, (_, i) => g.tile((i % 8 + Math.floor(i / 8) * 2) % 6));

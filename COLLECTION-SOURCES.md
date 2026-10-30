@@ -1,0 +1,109 @@
+# 动物谱与树谱资料、图片来源
+
+名称与分类经 iNaturalist 物种数据核对，简介为简短原创识别笔记。照片按条目所列 CC 许可使用；未修改原图。
+
+## 动物谱
+
+- 1. 大熊猫（Ailuropoda melanoleuca）：[分类资料](https://www.inaturalist.org/taxa/41659)；[原始照片](https://www.inaturalist.org/photos/150277588)；(c) Joachim S. Müller, some rights reserved (CC BY-NC-SA)。
+- 2. 小熊猫（Ailurus fulgens）：[分类资料](https://www.inaturalist.org/taxa/41653)；[原始照片](https://www.inaturalist.org/photos/26989188)；(c) pfaucher, some rights reserved (CC BY-NC), uploaded by pfaucher。
+- 3. 赤狐（Vulpes vulpes）：[分类资料](https://www.inaturalist.org/taxa/42069)；[原始照片](https://www.inaturalist.org/photos/6568074)；(c) Joanne Muis Redwood, some rights reserved (CC BY-NC), uploaded by Joanne Muis Redwood。
+- 4. 北极狐（Vulpes lagopus）：[分类资料](https://www.inaturalist.org/taxa/233598)；[原始照片](https://www.inaturalist.org/photos/64217530)；(c) Valerie, some rights reserved (CC BY-NC-ND)。
+- 5. 灰狼（Canis lupus）：[分类资料](https://www.inaturalist.org/taxa/42048)；[原始照片](https://www.inaturalist.org/photos/43410580)；(c) Brian Starzomski, some rights reserved (CC BY-NC), uploaded by Brian Starzomski。
+- 6. 欧亚猞猁（Lynx lynx）：[分类资料](https://www.inaturalist.org/taxa/41979)；[原始照片](https://www.inaturalist.org/photos/186702089)；(c) Christoph Moning, some rights reserved (CC BY), uploaded by Christoph Moning。
+- 7. 虎（Panthera tigris）：[分类资料](https://www.inaturalist.org/taxa/41967)；[原始照片](https://www.inaturalist.org/photos/13207883)；(c) omveerchoudhary, some rights reserved (CC BY-NC)。
+- 8. 狮（Panthera leo）：[分类资料](https://www.inaturalist.org/taxa/41964)；[原始照片](https://www.inaturalist.org/photos/9225318)；(c) seasav, some rights reserved (CC BY-NC-ND), uploaded by seasav。
+- 9. 雪豹（Panthera uncia）：[分类资料](https://www.inaturalist.org/taxa/74831)；[原始照片](https://www.inaturalist.org/photos/16308659)；(c) Tambako The Jaguar, some rights reserved (CC BY-ND)。
+- 10. 猎豹（Acinonyx jubatus）：[分类资料](https://www.inaturalist.org/taxa/41955)；[原始照片](https://www.inaturalist.org/photos/57582224)；(c) Irene Domhoff, some rights reserved (CC BY-NC), uploaded by Irene Domhoff。
+- 11. 棕熊（Ursus arctos）：[分类资料](https://www.inaturalist.org/taxa/41641)；[原始照片](https://www.inaturalist.org/photos/1491897)；(c) Donna Pomeroy, some rights reserved (CC BY-NC), uploaded by Donna Pomeroy。
+- 12. 北极熊（Ursus maritimus）：[分类资料](https://www.inaturalist.org/taxa/41644)；[原始照片](https://www.inaturalist.org/photos/102785980)；(c) Peter K, some rights reserved (CC BY-NC), uploaded by Peter K。
+- 13. 浣熊（Procyon lotor）：[分类资料](https://www.inaturalist.org/taxa/41663)；[原始照片](https://www.inaturalist.org/photos/290431922)；(c) Kat Halsey, some rights reserved (CC BY-NC), uploaded by Kat Halsey。
+- 14. 欧亚水獭（Lutra lutra）：[分类资料](https://www.inaturalist.org/taxa/41850)；[原始照片](https://www.inaturalist.org/photos/100389336)；(c) Tomi Tirkkonen, some rights reserved (CC BY-NC-SA)。
+- 15. 欧亚河狸（Castor fiber）：[分类资料](https://www.inaturalist.org/taxa/43793)；[原始照片](https://www.inaturalist.org/photos/262862372)；(c) jamesbot, some rights reserved (CC BY-NC)。
+- 16. 欧亚红松鼠（Sciurus vulgaris）：[分类资料](https://www.inaturalist.org/taxa/46001)；[原始照片](https://www.inaturalist.org/photos/462357539)；(c) Rhododendrites, some rights reserved (CC BY-SA)。
+- 17. 欧洲刺猬（Erinaceus europaeus）：[分类资料](https://www.inaturalist.org/taxa/43042)；[原始照片](https://www.inaturalist.org/photos/132296376)；(c) Michael Gäbler, some rights reserved (CC BY-SA)。
+- 18. 欧洲兔（Oryctolagus cuniculus）：[分类资料](https://www.inaturalist.org/taxa/43151)；[原始照片](https://www.inaturalist.org/photos/520690657)；(c) jitensha2021, some rights reserved (CC BY-NC)。
+- 19. 长颈鹿（Giraffa camelopardalis）：[分类资料](https://www.inaturalist.org/taxa/42157)；[原始照片](https://www.inaturalist.org/photos/103812012)；(c) Oumarou HAMADOU, some rights reserved (CC BY-NC), uploaded by Oumarou HAMADOU。
+- 20. 非洲草原象（Loxodonta africana）：[分类资料](https://www.inaturalist.org/taxa/43694)；[原始照片](https://www.inaturalist.org/photos/93674728)；(c) dhfischer, some rights reserved (CC BY), uploaded by dhfischer。
+- 21. 亚洲象（Elephas maximus）：[分类资料](https://www.inaturalist.org/taxa/43697)；[原始照片](https://www.inaturalist.org/photos/2035244)；(c) Mousam Ray, some rights reserved (CC BY-NC), uploaded by Mousam Ray。
+- 22. 河马（Hippopotamus amphibius）：[分类资料](https://www.inaturalist.org/taxa/42149)；[原始照片](https://www.inaturalist.org/photos/13896177)；(c) Mathias D'haen, some rights reserved (CC BY-NC), uploaded by Mathias D'haen。
+- 23. 白犀（Ceratotherium simum）：[分类资料](https://www.inaturalist.org/taxa/43348)；[原始照片](https://www.inaturalist.org/photos/57287523)；(c) janaohrner, some rights reserved (CC BY-NC), uploaded by janaohrner。
+- 24. 平原斑马（Equus quagga）：[分类资料](https://www.inaturalist.org/taxa/43335)；[原始照片](https://www.inaturalist.org/photos/335469754)；(c) simben, some rights reserved (CC BY-NC-ND), uploaded by simben。
+- 25. 双峰驼（Camelus bactrianus）：[分类资料](https://www.inaturalist.org/taxa/524409)；[原始照片](https://www.inaturalist.org/photos/107439185)；(c) Pavel Shukov, some rights reserved (CC BY-NC), uploaded by Pavel Shukov。
+- 26. 羊驼（Lama pacos）：[分类资料](https://www.inaturalist.org/taxa/319688)；[原始照片](https://www.inaturalist.org/photos/100229477)；(c) Bernd Dietrich, some rights reserved (CC BY-NC), uploaded by Bernd Dietrich。
+- 27. 环尾狐猴（Lemur catta）：[分类资料](https://www.inaturalist.org/taxa/43617)；[原始照片](https://www.inaturalist.org/photos/25492)；(c) Tambako The Jaguar, some rights reserved (CC BY-ND)。
+- 28. 黑猩猩（Pan troglodytes）：[分类资料](https://www.inaturalist.org/taxa/43577)；[原始照片](https://www.inaturalist.org/photos/13411377)；(c) Scott Bowers, some rights reserved (CC BY-NC), uploaded by Scott Bowers。
+- 29. 红颈袋鼠（Notamacropus rufogriseus）：[分类资料](https://www.inaturalist.org/taxa/1453431)；[原始照片](https://www.inaturalist.org/photos/95958892)；(c) Klaus Stiefel, some rights reserved (CC BY-NC)。
+- 30. 考拉（Phascolarctos cinereus）：[分类资料](https://www.inaturalist.org/taxa/42983)；[原始照片](https://www.inaturalist.org/photos/446727684)；(c) jirau, some rights reserved (CC BY-SA)。
+- 31. 帝企鹅（Aptenodytes forsteri）：[分类资料](https://www.inaturalist.org/taxa/3820)；[原始照片](https://www.inaturalist.org/photos/7229)；(c) Martha de Jong-Lantink, some rights reserved (CC BY-NC-ND)。
+- 32. 王企鹅（Aptenodytes patagonicus）：[分类资料](https://www.inaturalist.org/taxa/3821)；[原始照片](https://www.inaturalist.org/photos/602978114)；(c) meta4, some rights reserved (CC BY-NC)。
+- 33. 大红鹳（Phoenicopterus roseus）：[分类资料](https://www.inaturalist.org/taxa/73222)；[原始照片](https://www.inaturalist.org/photos/187242272)；(c) cog2022, some rights reserved (CC BY-NC)。
+- 34. 疣鼻天鹅（Cygnus olor）：[分类资料](https://www.inaturalist.org/taxa/6921)；[原始照片](https://www.inaturalist.org/photos/622245220)；(c) missoulabirdnerd, some rights reserved (CC BY-NC), uploaded by missoulabirdnerd。
+- 35. 绿头鸭（Anas platyrhynchos）：[分类资料](https://www.inaturalist.org/taxa/6930)；[原始照片](https://www.inaturalist.org/photos/95268822)；(c) anonymous, some rights reserved (CC BY-SA)。
+- 36. 鸳鸯（Aix galericulata）：[分类资料](https://www.inaturalist.org/taxa/7106)；[原始照片](https://www.inaturalist.org/photos/171955255)；(c) Alexis Lours, some rights reserved (CC BY), uploaded by Alexis Lours。
+- 37. 蓝孔雀（Pavo cristatus）：[分类资料](https://www.inaturalist.org/taxa/1204)；[原始照片](https://www.inaturalist.org/photos/165318600)；(c) Cloudtail the Snow Leopard, some rights reserved (CC BY-NC-ND)。
+- 38. 红金刚鹦鹉（Ara macao）：[分类资料](https://www.inaturalist.org/taxa/19022)；[原始照片](https://www.inaturalist.org/photos/233350330)；(c) Matthew Patchett, some rights reserved (CC BY-NC), uploaded by Matthew Patchett。
+- 39. 翠鸟（Alcedo atthis）：[分类资料](https://www.inaturalist.org/taxa/2599)；[原始照片](https://www.inaturalist.org/photos/61266631)；(c) Mark Kilner, some rights reserved (CC BY-NC-SA)。
+- 40. 白头海雕（Haliaeetus leucocephalus）：[分类资料](https://www.inaturalist.org/taxa/5305)；[原始照片](https://www.inaturalist.org/photos/28935620)；(c) Joe Zigmont, some rights reserved (CC BY-NC), uploaded by Joe Zigmont。
+- 41. 雪鸮（Bubo scandiacus）：[分类资料](https://www.inaturalist.org/taxa/144594)；[原始照片](https://www.inaturalist.org/photos/150549757)；(c) Patrick Randall, some rights reserved (CC BY-NC-SA)。
+- 42. 巨嘴鸟（Ramphastos toco）：[分类资料](https://www.inaturalist.org/taxa/18793)；[原始照片](https://www.inaturalist.org/photos/63281117)；(c) Paul Steeves, some rights reserved (CC BY-NC), uploaded by Paul Steeves。
+- 43. 宽吻海豚（Tursiops truncatus）：[分类资料](https://www.inaturalist.org/taxa/41482)；[原始照片](https://www.inaturalist.org/photos/611231392)；(c) Frank Krasovec, some rights reserved (CC BY-NC), uploaded by Frank Krasovec。
+- 44. 座头鲸（Megaptera novaeangliae）：[分类资料](https://www.inaturalist.org/taxa/41566)；[原始照片](https://www.inaturalist.org/photos/255461843)；(c) Wayne and Pam Osborn, some rights reserved (CC BY-NC), uploaded by Wayne and Pam Osborn。
+- 45. 绿海龟（Chelonia mydas）：[分类资料](https://www.inaturalist.org/taxa/39659)；[原始照片](https://www.inaturalist.org/photos/197457958)；(c) MARC MARTIN SOLA, some rights reserved (CC BY-NC), uploaded by MARC MARTIN SOLA。
+- 46. 美洲鬣蜥（Iguana iguana）：[分类资料](https://www.inaturalist.org/taxa/35342)；[原始照片](https://www.inaturalist.org/photos/356025444)；(c) Rainer Hungershausen, some rights reserved (CC BY-NC-ND)。
+- 47. 染色箭毒蛙（Dendrobates tinctorius）：[分类资料](https://www.inaturalist.org/taxa/21141)；[原始照片](https://www.inaturalist.org/photos/436934034)；(c) Igor Gerolineto Alves, some rights reserved (CC BY-NC), uploaded by Igor Gerolineto Alves。
+- 48. 帝王蝶（Danaus plexippus）：[分类资料](https://www.inaturalist.org/taxa/48662)；[原始照片](https://www.inaturalist.org/photos/227923335)；(c) Alejandro Lopez, some rights reserved (CC BY-NC-SA), uploaded by Alejandro Lopez。
+- 49. 七星瓢虫（Coccinella septempunctata）：[分类资料](https://www.inaturalist.org/taxa/51702)；[原始照片](https://www.inaturalist.org/photos/267168450)；(c) Thomas Shahan, some rights reserved (CC BY-NC), uploaded by Thomas Shahan。
+- 50. 西方蜜蜂（Apis mellifera）：[分类资料](https://www.inaturalist.org/taxa/47219)；[原始照片](https://www.inaturalist.org/photos/389898647)；(c) Lê Thanh Hoa, some rights reserved (CC BY-NC), uploaded by Lê Thanh Hoa。
+
+## 树谱
+
+- 1. 银杏（Ginkgo biloba）：[分类资料](https://www.inaturalist.org/taxa/64350)；[原始照片](https://www.inaturalist.org/photos/397250612)；(c) 鐦鍆錒/锎钔锕（Man Hoimoon）, some rights reserved (CC BY-NC), uploaded by 鐦鍆錒/锎钔锕（Man Hoimoon）。
+- 2. 水杉（Metasequoia glyptostroboides）：[分类资料](https://www.inaturalist.org/taxa/69150)；[原始照片](https://www.inaturalist.org/photos/285729025)；(c) W Rao, some rights reserved (CC BY), uploaded by W Rao。
+- 3. 巨杉（Sequoiadendron giganteum）：[分类资料](https://www.inaturalist.org/taxa/59567)；[原始照片](https://www.inaturalist.org/photos/12477000)；(c) natomapaul, some rights reserved (CC BY-NC)。
+- 4. 北美红杉（Sequoia sempervirens）：[分类资料](https://www.inaturalist.org/taxa/47372)；[原始照片](https://www.inaturalist.org/photos/140633325)；(c) kaylamarie7718, some rights reserved (CC BY-NC)。
+- 5. 欧洲赤松（Pinus sylvestris）：[分类资料](https://www.inaturalist.org/taxa/58722)；[原始照片](https://www.inaturalist.org/photos/171073483)；(c) vyatka, some rights reserved (CC BY-NC), uploaded by vyatka。
+- 6. 油松（Pinus tabuliformis）：[分类资料](https://www.inaturalist.org/taxa/135667)；[原始照片](https://www.inaturalist.org/photos/8464386)；(c) Ianz on Flickr, some rights reserved (CC BY-SA)。
+- 7. 白皮松（Pinus bungeana）：[分类资料](https://www.inaturalist.org/taxa/135808)；[原始照片](https://www.inaturalist.org/photos/1071664)；(c) 用心阁, some rights reserved (CC BY-NC)。
+- 8. 马尾松（Pinus massoniana）：[分类资料](https://www.inaturalist.org/taxa/135786)；[原始照片](https://www.inaturalist.org/photos/257258530)；(c) 桃子, some rights reserved (CC BY-NC), uploaded by 桃子。
+- 9. 日本黑松（Pinus thunbergii）：[分类资料](https://www.inaturalist.org/taxa/135655)；[原始照片](https://www.inaturalist.org/photos/7609527)；(c) Nicholas Sly, some rights reserved (CC BY-NC), uploaded by Nicholas Sly。
+- 10. 雪松（Cedrus deodara）：[分类资料](https://www.inaturalist.org/taxa/69820)；[原始照片](https://www.inaturalist.org/photos/666318631)；(c) Azan Khan, some rights reserved (CC BY-NC), uploaded by Azan Khan。
+- 11. 日本柳杉（Cryptomeria japonica）：[分类资料](https://www.inaturalist.org/taxa/71147)；[原始照片](https://www.inaturalist.org/photos/98528458)；(c) cspons, some rights reserved (CC BY-NC)。
+- 12. 落羽杉（Taxodium distichum）：[分类资料](https://www.inaturalist.org/taxa/49666)；[原始照片](https://www.inaturalist.org/photos/2795370)；(c) Annika Lindqvist, some rights reserved (CC BY), uploaded by Annika Lindqvist。
+- 13. 欧洲红豆杉（Taxus baccata）：[分类资料](https://www.inaturalist.org/taxa/47553)；[原始照片](https://www.inaturalist.org/photos/8502)；(c) Jonathan Tyler, some rights reserved (CC BY-NC-SA)。
+- 14. 欧洲云杉（Picea abies）：[分类资料](https://www.inaturalist.org/taxa/63567)；[原始照片](https://www.inaturalist.org/photos/547109733)；(c) Douglas Goldman, some rights reserved (CC BY-SA), uploaded by Douglas Goldman。
+- 15. 欧洲冷杉（Abies alba）：[分类资料](https://www.inaturalist.org/taxa/136319)；[原始照片](https://www.inaturalist.org/photos/10907663)；(c) böhringer friedrich, some rights reserved (CC BY-SA)。
+- 16. 樟（Camphora officinarum）：[分类资料](https://www.inaturalist.org/taxa/1591063)；[原始照片](https://www.inaturalist.org/photos/245245724)；(c) Greg Tasney, some rights reserved (CC BY-SA), uploaded by Greg Tasney。
+- 17. 桂花（Osmanthus fragrans）：[分类资料](https://www.inaturalist.org/taxa/371103)；[原始照片](https://www.inaturalist.org/photos/58688981)；no rights reserved, uploaded by 葉子。
+- 18. 广玉兰（Magnolia grandiflora）：[分类资料](https://www.inaturalist.org/taxa/83074)；[原始照片](https://www.inaturalist.org/photos/82254330)；(c) 潘立傑 LiChieh Pan, some rights reserved (CC BY-NC-SA)。
+- 19. 白玉兰（Magnolia denudata）：[分类资料](https://www.inaturalist.org/taxa/125423)；[原始照片](https://www.inaturalist.org/photos/152049949)；(c) Nuno Veríssimo P., some rights reserved (CC BY-NC-SA), uploaded by Nuno Veríssimo P.。
+- 20. 樱花（Prunus serrulata）：[分类资料](https://www.inaturalist.org/taxa/125742)；[原始照片](https://www.inaturalist.org/photos/90432717)；(c) pigrodri, some rights reserved (CC BY-NC), uploaded by pigrodri。
+- 21. 桃（Prunus persica）：[分类资料](https://www.inaturalist.org/taxa/78755)；[原始照片](https://www.inaturalist.org/photos/318368255)；(c) Yair Haklai, some rights reserved (CC BY-SA)。
+- 22. 杏（Prunus armeniaca）：[分类资料](https://www.inaturalist.org/taxa/135331)；[原始照片](https://www.inaturalist.org/photos/340357219)；(c) PROPOLI87, some rights reserved (CC BY-SA)。
+- 23. 苹果（Malus domestica）：[分类资料](https://www.inaturalist.org/taxa/469472)；[原始照片](https://www.inaturalist.org/photos/268437)；(c) Vilma Bharatan, some rights reserved (CC BY-NC-ND)。
+- 24. 欧洲梨（Pyrus communis）：[分类资料](https://www.inaturalist.org/taxa/63951)；[原始照片](https://www.inaturalist.org/photos/16453411)；(c) Grzegorz Grzejszczak, some rights reserved (CC BY-SA), uploaded by Grzegorz Grzejszczak。
+- 25. 柿（Diospyros kaki）：[分类资料](https://www.inaturalist.org/taxa/83468)；[原始照片](https://www.inaturalist.org/photos/87602999)；(c) Silvia, some rights reserved (CC BY-NC), uploaded by Silvia。
+- 26. 石榴（Punica granatum）：[分类资料](https://www.inaturalist.org/taxa/58300)；[原始照片](https://www.inaturalist.org/photos/4956594)；(c) H. Zell, some rights reserved (CC BY-SA)。
+- 27. 无花果（Ficus carica）：[分类资料](https://www.inaturalist.org/taxa/60218)；[原始照片](https://www.inaturalist.org/photos/87770239)；(c) richardpatters, some rights reserved (CC BY-NC)。
+- 28. 芒果（Mangifera indica）：[分类资料](https://www.inaturalist.org/taxa/48872)；[原始照片](https://www.inaturalist.org/photos/35094040)；no rights reserved, uploaded by 葉子。
+- 29. 荔枝（Litchi chinensis）：[分类资料](https://www.inaturalist.org/taxa/223964)；[原始照片](https://www.inaturalist.org/photos/94907898)；(c) Dailun Shi, some rights reserved (CC BY-NC), uploaded by Dailun Shi。
+- 30. 龙眼（Dimocarpus longan）：[分类资料](https://www.inaturalist.org/taxa/191503)；[原始照片](https://www.inaturalist.org/photos/113791822)；(c) joch89, some rights reserved (CC BY-NC)。
+- 31. 椰子（Cocos nucifera）：[分类资料](https://www.inaturalist.org/taxa/48865)；[原始照片](https://www.inaturalist.org/photos/2373013)；(c) Kimberlie Sasan, some rights reserved (CC BY-ND), uploaded by Kimberlie Sasan。
+- 32. 海枣（Phoenix dactylifera）：[分类资料](https://www.inaturalist.org/taxa/78555)；[原始照片](https://www.inaturalist.org/photos/160414571)；(c) Ashley Basil, some rights reserved (CC BY)。
+- 33. 棕榈（Trachycarpus fortunei）：[分类资料](https://www.inaturalist.org/taxa/64323)；[原始照片](https://www.inaturalist.org/photos/418335608)；(c) ChuSR, some rights reserved (CC BY-NC), uploaded by ChuSR。
+- 34. 榕（Ficus microcarpa）：[分类资料](https://www.inaturalist.org/taxa/54982)；[原始照片](https://www.inaturalist.org/photos/59896114)；no rights reserved, uploaded by 葉子。
+- 35. 菩提树（Ficus religiosa）：[分类资料](https://www.inaturalist.org/taxa/127514)；[原始照片](https://www.inaturalist.org/photos/119134047)；(c) Hua Wan, some rights reserved (CC BY-NC), uploaded by Hua Wan。
+- 36. 猴面包树（Adansonia digitata）：[分类资料](https://www.inaturalist.org/taxa/81500)；[原始照片](https://www.inaturalist.org/photos/249827419)；(c) leuli, some rights reserved (CC BY-NC)。
+- 37. 蓝花楹（Jacaranda mimosifolia）：[分类资料](https://www.inaturalist.org/taxa/77541)；[原始照片](https://www.inaturalist.org/photos/375478)；(c) Art Mur, some rights reserved (CC BY-NC-ND), uploaded by Art Mur。
+- 38. 凤凰木（Delonix regia）：[分类资料](https://www.inaturalist.org/taxa/62839)；[原始照片](https://www.inaturalist.org/photos/633179546)；(c) 藜梓柠, some rights reserved (CC BY-NC), uploaded by 藜梓柠。
+- 39. 木棉（Bombax ceiba）：[分类资料](https://www.inaturalist.org/taxa/68313)；[原始照片](https://www.inaturalist.org/photos/258660286)；(c) Raymond Khoo, some rights reserved (CC BY-NC), uploaded by Raymond Khoo。
+- 40. 栾树（Koelreuteria paniculata）：[分类资料](https://www.inaturalist.org/taxa/58320)；[原始照片](https://www.inaturalist.org/photos/334531030)；(c) Charles, some rights reserved (CC BY-NC), uploaded by Charles。
+- 41. 槐（Styphnolobium japonicum）：[分类资料](https://www.inaturalist.org/taxa/53945)；[原始照片](https://www.inaturalist.org/photos/21952068)；(c) Michael Ellis, some rights reserved (CC BY), uploaded by Michael Ellis。
+- 42. 白桦（Betula pendula）：[分类资料](https://www.inaturalist.org/taxa/83992)；[原始照片](https://www.inaturalist.org/photos/36257611)；(c) Полина Яковлевна Нехаева (Лихачева), some rights reserved (CC BY-NC), uploaded by Полина Яковлевна Нехаева (Лихачева)。
+- 43. 欧洲山毛榉（Fagus sylvatica）：[分类资料](https://www.inaturalist.org/taxa/54227)；[原始照片](https://www.inaturalist.org/photos/335978296)；(c) sabine-g, some rights reserved (CC BY-NC)。
+- 44. 夏栎（Quercus robur）：[分类资料](https://www.inaturalist.org/taxa/56133)；[原始照片](https://www.inaturalist.org/photos/110607739)；(c) Felix Riegel, some rights reserved (CC BY-NC), uploaded by Felix Riegel。
+- 45. 欧洲栗（Castanea sativa）：[分类资料](https://www.inaturalist.org/taxa/121763)；[原始照片](https://www.inaturalist.org/photos/324475794)；(c) Li Jianong, some rights reserved (CC BY-NC), uploaded by Li Jianong。
+- 46. 胡桃（Juglans regia）：[分类资料](https://www.inaturalist.org/taxa/63935)；[原始照片](https://www.inaturalist.org/photos/146867462)；(c) Ed Alverson, some rights reserved (CC BY), uploaded by Ed Alverson。
+- 47. 鸡爪槭（Acer palmatum）：[分类资料](https://www.inaturalist.org/taxa/63512)；[原始照片](https://www.inaturalist.org/photos/5641007)；(c) Katja Schulz, some rights reserved (CC BY)。
+- 48. 糖槭（Acer saccharum）：[分类资料](https://www.inaturalist.org/taxa/52543)；[原始照片](https://www.inaturalist.org/photos/230661769)；(c) Michael John Oldham, some rights reserved (CC BY-NC), uploaded by Michael John Oldham。
+- 49. 垂柳（Salix babylonica）：[分类资料](https://www.inaturalist.org/taxa/58316)；[原始照片](https://www.inaturalist.org/photos/21231731)；(c) Carlos Eduardo Simental Crespo, some rights reserved (CC BY-NC), uploaded by Carlos Eduardo Simental Crespo。
+- 50. 欧洲白杨（Populus alba）：[分类资料](https://www.inaturalist.org/taxa/47570)；[原始照片](https://www.inaturalist.org/photos/158154240)；(c) Дмитрий, some rights reserved (CC BY-NC), uploaded by Дмитрий。

@@ -9,10 +9,16 @@
     "lan": "node server.cjs --lan",
     "test": "node --test tests/*.test.cjs",
     "build": "node scripts/build.cjs",
-    "test:browser": "node scripts/check-browser.cjs && node scripts/check-experience.cjs && node scripts/check-meteors.cjs && node scripts/check-review.cjs && node scripts/check-round5.cjs && node scripts/check-entry.cjs && node scripts/check-settlement.cjs && node scripts/check-plants-stars.cjs && node scripts/check-resume-map.cjs && node scripts/check-round14.cjs && node scripts/check-map-selection.cjs && node scripts/check-flower-album.cjs && node scripts/check-fixed-preview.cjs",
+    "test:browser": "node scripts/check-layout-final.cjs && node scripts/check-release.cjs",
     "test:tool-art": "node scripts/check-tool-art.cjs",
     "trial": "node server.cjs --trial --lan",
-    "test:hero": "node scripts/check-hero-match.cjs"
+    "test:hero": "node scripts/check-hero-match.cjs",
+    "test:review-oct29": "node scripts/check-oct29.cjs",
+    "test:batch2": "node scripts/check-batch2.cjs",
+    "test:balance": "node scripts/check-level-balance.cjs --sample --all",
+    "test:oct30": "node scripts/check-oct30.cjs",
+    "test:layout-final": "node scripts/check-layout-final.cjs",
+    "test:release": "node scripts/check-release.cjs"
   },
   "engines": {
     "node": "24.x"

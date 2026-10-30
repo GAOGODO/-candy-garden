@@ -396,3 +396,110 @@ npm run build通过，生产资源已更新；布局检测无新增问题；loca
 - app.js、engine.js、profile-store.js、feedback.js、visuals.js、flowers.js 与先前上传版本的 SHA-256 完全一致；styles.css 仅删除未使用的 .garden-sign 规则。没有变更存档键、游戏规则或体力/全关试玩开关。
 
 本节只记录上述本地检查。Vercel 是否 Ready、实际域名和线上访问结果应以对应远端提交的部署状态为准。报告保存在 .runtime/deployment-cleanup-20261024/，不纳入网站或远端仓库。
+
+## 2026-10-29 八项本地评审修改验收
+
+- 72 项 Node 测试通过，包括同向/异向条纹真实范围和流星方向、0.5% 掉落边界、每局累计 2 个及旧存档恢复、10% 加步权重、三类独立收藏及旧花卡迁移、类别恢复/切换/失败/结算幂等、音乐开关与后台生命周期。
+- `scripts/check-oct29.cjs` 在自行分配的空闲临时端口上通过 390×752、320×480、1440×900 三组浏览器流程：入口与图谱布局无越界，三类各50格；直接离开无确认弹窗；首页续局和刷新恢复盘面/步数；恢复保留原图谱而下一局使用新选择；通关只发本类收藏；关闭收藏回最终棋盘/分数；背景音乐与音效开关独立、后台暂停；新手 mask 不再为导航开孔。报告 `.runtime/oct29-browser-report.json`，页面错误为空。
+- `collections.test.cjs` 核验动物/树各50条、科学名独立、100张JPEG哈希唯一、来源/署名/许可字段齐全；另以浏览器逐一 decode 100 张新增照片全部成功。总览 `.runtime/oct29-animals-photos.png`、`oct29-trees-photos.png`；照片分别与对应物种资料核对。
+- `node scripts/build.cjs` 成功，生成163个公开静态文件，包含150张本地照片。新增资源 `music.js`、`collections-data.js`、`animal-50.jpg`、`tree-50.jpg` 在原本地/局域网5197预览服务均返回200；两个原服务已按核实后的进程身份重载，未保留临时5198服务。
+- 页面截图 `.runtime/oct29-home-{390,320,1440}.png`、`oct29-album-{390,320,1440}.png`、`oct29-board-{390,320,1440}.png`、`oct29-guide.png`。机械设计检测仅有advisory，含大量沿用的旧全局色阶/字号提示，不扩大本轮改动范围。
+- 独立收尾审查确认八项实现、保存及布局符合要求，初次唯一修复项为更新产品/设计文档，随后补录最新规范。所有修改限本地，未调用GitHub写入、提交、推送或部署。
+
+最终独立复核：`disposition: ship`。初次修复项“补齐产品规则与局部设计持久化记录”判定为 `resolved`，其余 `clear`；PRODUCT.md、DESIGN.md 及局部 brief/sidecar 已完整补录。恢复收尾后再次确认原 localhost:5197 主页、音乐脚本、图谱资料及动物/树木末张照片均200，未重复运行未变化的测试或扩大真机覆盖声明。
+
+## 2026-10-29 第二批：组合方向、结算顺序、音乐与关卡节奏
+
+- 最终 `node --test tests/*.test.cjs`：89/89 通过，结果 `.runtime/batch2-unit-tests.log`。新增覆盖源行/列去重、三行/三列组合及边界、达标时特殊糖ID冻结与掉落追踪、零步自动特效、后生特效规则、计分/领奖幂等、旧规则续局、新旧库存、音乐声部及定时器生命周期。
+- `scripts/check-batch2.cjs`：390×752、320×480、1440×900 全通过，页面错误为空。校验图谱热区、三类入口、新2/2/2与旧0/7/1库存、原盘面续局、已有特效阶段保留3步、后续流星阶段归零、最终得分及重复查看结算不重复奖励。另在开启动画的真实浏览器中验证两个阶段提示顺序；报告 `.runtime/batch2-browser-report.json`。
+- `scripts/check-oct29.cjs` 原批次三尺寸回归通过：分类收藏、切换与续局、直接离开、最终棋盘、音乐独立开关/后台暂停以及引导遮罩。
+- 关卡完整采样：50关×8固定种子共400局，337个算法样本胜利，每关至少一条独立重放通过的无库存道具路径；10挑战49/80。算法可查看补糖结果，该比例不是玩家通关率，也不保证任意随机序列可过。结果与失败样本均记录于 `.runtime/level-balance-report.json`，方法和重点关卡见 `LEVEL-BALANCE.md`。10挑战回放进入常规测试，120个开局种子验证无预成三连、可交换且确实制造竖糖。
+- 木琴/拨弦经 Chrome OfflineAudioContext 渲染，24.26秒、峰值0.0446，无削波；预览 `.runtime/wood-pluck-preview.wav`、报告 `.runtime/music-preview-report.json`。未将自动音频渲染宣称为真人听感验证。
+- 构建成功，164个源码/dist文件逐字节一致。本地与局域网原5197端口的全部164资源均返回200并与源码一致，记录 `.runtime/batch2-assets-report.json`。未使用GitHub写入、提交、推送或部署。
+- 图谱截图 `.runtime/batch2-home-{390,320,1440}.png`、`batch2-atlas-book.png`；真实结算截图 `batch2-settlement-specials.png`、`batch2-settlement-moves.png`。一次设计检测425条均为advisory，与历史数量相同。
+- 独立收尾审查最终 `disposition: ship`。唯一必要修复“结算状态文字与默认交换说明重叠”已 `resolved`：结算中隐藏默认操作说明，棋盘和操作区几何保持；更新截图复核后 `remaining: clear`。
+
+## 2026-10-30 八项交互与动画调整
+
+- `node --test tests/*.test.cjs`：93/93通过，`.runtime/oct30-unit-tests.log`。新增验证真实下落距离和静止糖、同因果深度特效同步/后续命中分波、消除集合去重完整、冻结身份在下落后定位、最终清场不再创建特殊糖、最终得分/领奖幂等。旧达标逐颗清除断言随同波规则调整。
+- `scripts/check-oct30.cjs`：390×752、320×480、1440×900通过，页面错误为空。首页快捷选择可点击并持久化，当前类别高亮；保存原动物局、切到树谱、刷新后恢复仍为动物局，下一新局为树谱。保留库存2/3/0，普通格底色一致，奖励按钮为“查看奖励”。实际种子3复现流星后留有1颗特效，最终清场后为0，最后得分与棋盘一致且重复查看不再领奖。
+- 真实开启动画的Chrome取样18颗糖：仅对应移动ID有WAAPI动画，X位移0、无缩放及透明度动画、Y位置单调下滑，动画结束时节点仍连接且棋盘仍处fall阶段，证明程序等待完成后再绘制。报告 `.runtime/oct30-gravity.json`；它是该本机样本，不代表所有设备帧率保证。减少动态三尺寸流程及真实动画完整胜利流程均通过。
+- 最终棋盘底部继续操作可进入下一关，保留“查看结算”；第50关真实小熊糖落底达标后显示并可返回地图。浏览器报告 `.runtime/oct30-browser-report.json`。截图 `.runtime/oct30-home-{390,320,1440}.png`、`oct30-final-{390,320,1440}.png`、`oct30-final-animated.png`。
+- 原 `scripts/check-oct29.cjs`、`scripts/check-batch2.cjs`浏览器回归通过。旧文案断言同步为“继续闯关”；新增底部继续按钮后，收藏弹窗中的下一关选择器显式限定.modal，避免把底层操作也匹配进去。
+- 构建通过，164个源文件/dist文件逐字节相同；原localhost:5197和192.168.2.39:5197的各164资源HTTP200且与源码相同，`.runtime/oct30-assets-report.json`。没有创建冲突端口、GitHub提交/推送或部署。
+- 一次设计检测`.runtime/oct30-design-detector.json`共431条，全部advisory。新增唯一色阶提示#e4d6ef已改用var(--lavender)，其他主要是历史全局字号/配色记录；未重复扫描或扩大重构。
+- 独立finish reviewer首次因服务容量中断；按技能要求以fresh context重试一次。`oct30_finish_retry`最终`disposition: ship`，material_fixes无；按用户两张位置参考图、既有方向契约和7张本轮截图评审，未声称新增浏览器或真机验证。
+
+## 2026-10-30 首页功能区与通关视觉收尾
+
+- 95/95单元测试通过，`.runtime/layout-final-unit-tests.log`。新增200个随机补糖盘面验证不会随机补入条纹、炸弹或彩虹；原有特效正常下移，合法五连仍能制造彩虹。引擎此前已符合用户本次澄清，未为制造改动而重写该规则。
+- `scripts/check-layout-final.cjs`在390×752、320×480、1440×900及真实动画流程通过；`.runtime/layout-final-browser-report.json`无页面错误。检查主图缩放、删除小书、功能区全包含且无溢出、三类选择可保存、收藏与签到可打开、旧对局原类别和下一新局选择、清场及奖励幂等、下一关和第50关地图。
+- 原 `check-oct30.cjs`现在委托当前布局检查，旧脚本源保存在`.runtime/check-oct30-before-layout.cjs`供本地历史核对；没有将历史小书必须存在的断言继续当作新需求。
+- 截图`.runtime/layout-final-home-{390,320,1440}.png`、`layout-final-final-{390,320,1440}.png`及`layout-final-final-animated.png`。短屏首次观察后提高缩略糖果尺寸，并使用现有深紫/绿墨色提高功能区文字可读性；第二轮确认后停止构建侧视觉调整。
+- 构建164文件与源码一致；localhost:5197和192.168.2.39:5197各164资源均HTTP200且字节一致，`.runtime/layout-final-assets-report.json`。本次未新增冲突端口或改动GitHub。
+- 一次设计检测`.runtime/layout-final-design-detector.json`436条均advisory，沿用既有调色与字阶，不因历史提示扩大全站重构。
+- 独立收尾评审`layout_finish_review`最终`disposition: ship`，material_fixes无；以用户三张位置参考图、继承方向与三尺寸截图核对，未将静态截图宣称为真机动画或听感验证。
+
+
+## 2026-10-30 单行图谱与签到
+
+首页功能区改为单行四项，隐藏计数和第二行；再次点击选中类别仍可浏览收藏。更新既有布局回归断言，验证四按钮中心同高、正常46px/短屏40px、控件至少34px、无详情行及无溢出；390×752、320×480、1440×900与既有续局、签到、收藏、真实动画和末关流程通过，见 `.runtime/layout-final-browser-report.json`。本轮三尺寸首页截图均已核对，无新增视觉缺陷。构建164文件成功，两处原5197服务JS/CSS与源码及dist字节一致，见 `.runtime/compact-row-assets-report.json`。检测一次432项，严重程度见compact-row-detector.json；未新增测试文件或改动游戏引擎。仅本地，无GitHub操作。
+
+
+## 2026-10-30 五项确认后调整
+
+更新既有浏览器检查：三类图谱位于主图上方、签到位于主图下方、三视口布局及边界正确；签到与已领取颜色一致为深紫。地图每章10个节点均不含收藏名称，星级仍保留；收藏50卡、签到弹窗、保存与续局类别正常。真实动画期间工具按钮disabled仍为true、opacity为1且filter为none，成功结算期间caption隐藏且无进展文字。390×752、320×480、1440×900以及实际动画、清场、领奖幂等、下一关和第50关地图流程全部通过，页面错误为空，报告 `.runtime/five-adjustments-browser-report.json`。三尺寸首页与390地图截图已人工检查，无溢出或新缺陷。
+
+构建164资源成功；原localhost:5197及192.168.2.39:5197的修改后JS/CSS均HTTP200，与源码和dist字节一致，记录 `.runtime/five-adjustments-assets-report.json`。一次设计检测431条全advisory；本轮未更改游戏引擎、未新增测试文件、无GitHub写入。
+
+
+## 2026-10-30 重试、主图及图谱文字按钮
+
+扩展既有check-layout-final：390×752、320×480、1440×900均验证主图比例1、透明面板/按钮、两条细竖线及选中字重；布局无越界，收藏与签到正常。三视口均通过一次实际最后一步消除耗尽步数的失败流程：关闭结算后底部显示再试一次，工具隐藏、查看结算保留、棋盘及得分在重复查看后保持，重试进入同一关且恢复playing、初始步数及道具栏，库存不扣减。重试检查显式等待异步存档完成后的新对局，settled采用布尔语义；初版两条断言时序/值修正后完整通过。此前的续局、清场、奖励幂等、真实重力/原色锁定和第50关回地图仍通过。报告`.runtime/retry-hero-tabs-browser-report.json`无页面错误；layout-final-home及layout-final-retry各三尺寸截图已检查，无新增视觉问题。构建164文件成功。
+
+原localhost及局域网5197的JS/CSS返回200，与源码/dist相同，见retry-hero-tabs-assets-report.json；设计检测一次430条均advisory。未新增测试文件、未改游戏引擎或道具库存规则；仅本地修改，无GitHub操作。
+
+
+## 2026-10-30 六项简化与追加样式
+
+100/100单元测试通过，日志`.runtime/six-refinements-unit-tests.log`。新增ice-gravity五项验证：无空缺不移动、下方空缺行数决定下落、上方/其他列空缺不影响冰糖、相邻解冻后不携带冰层、移动到新格后可解冻且移动不计进度；原十挑战成功路径仍可回放。未重新运行400局平衡采样，也不宣称新的人类通关率。
+
+check-layout-final当前覆盖390×752、320×480、1440×900：单筛选入口、键盘开合/选择持久化/50卡浏览、无圆环、主图与各区域无溢出；目标弹窗可取消、确认前不创建新局且active/库存/体力不变；三种任务目标/步数与配置一致，新开/重试/下一关需确认，旧续局不重复弹窗且旧类别/棋盘保留。真实动画采样确认冰层和同ID糖果的关键帧及持续时长一致，剩3步时caption隐藏；原同波特效、清场、领奖幂等、最终棋盘、失败重试及第50地图均通过，无页面错误，见`.runtime/six-refinements-browser-report.json`和layout-final-gravity.json。
+
+本轮截图six-picker-390/320/1440、six-goal-390/320/1440、six-goal-ice及layout-final-home-390/320/1440已检查。追加失败弹窗重试按钮无图标有断言；三个工具真实hover均为rgb(233,221,245)、12px圆角且filter none，见six-hover-report.json与six-tool-hover390.png。构建164文件成功，原双5197服务所有文件HTTP200、源码/dist/HTTP字节一致，见six-refinements-assets-report.json。一次设计检测435条均advisory；追加悬浮色使用既有token并人工核对，无第二次扫描。未新增永久端口、无GitHub写入。
+
+
+## 2026-10-30 固定冰层、图片地图、白蒙版及标题字样
+
+101/101单元测试通过，fixed-ice-map-unit-tests.log。冰层测试更新为用户最终确认：无空缺不移动，糖果按同列下方空缺数量下移，冰层坐标不随糖果改变，上方/其他列空缺不影响糖果，相邻解冻在原格计数；新增第30关10步/24冰/外围布局的固定断言。原十挑战路径仍全部回放通过。
+
+既有check-layout-final三尺寸390×752、320×480、1440×900及真实动画通过，无页面错误，见fixed-map-mask-browser-report.json。动画验证冰层没有WAAPI位移、每个下落快照仍保留原冰格8；糖果仍只按movements纵向下落并等待完成。地图每章10张对应动物图片均可解码、关号在图片下且星级在关号下，布局无溢出，入口仅图谱；独立fixed-map-categories-report.json再次验证花谱/动物谱/树谱及已保存的第24关2星和各50卡浏览。图谱选择/闯关选择的fontSize、fontWeight、fontFamily、color、letterSpacing三尺寸逐项相等。完成态三个顶部区域filter none、50%白色蒙版、pointer-events none，棋盘/下一关opacity1；续局、开局确认/取消、重试、清场、领奖幂等、最终分数及第50关地图均通过。三尺寸地图、首页与完成页截图已核对；fixed-map-flowers/animals/trees为三类别地图截图。
+
+构建164文件成功，原本地/局域网5197所有文件HTTP200且与源码/dist一致，见fixed-map-mask-assets-report.json。一次detector 436项全advisory，未因历史提示扩大重构。未调整10步难度配置，无GitHub提交/推送或部署。
+
+
+## 2026-10-30 删除持续背景音乐
+
+移除3项旧音乐模块单测及1项旧音乐生命周期测试，其余97/97单测通过，remove-music-unit-tests.log；旧存档归一化继续检查sound状态，music字段不再保留。历史check-oct29/check-batch2浏览器源保存在.runtime/historical-*供本地历史核对，命令入口委托当前check-layout-final，不再执行被移除的音乐断言。
+
+当前三尺寸及真实动画完整游戏回归通过，remove-music-gameplay-report.json：开局确认、续局、图谱、固定冰层、清场、结算、重试及末关地图正常。专门的真实浏览器音频调用验证remove-music-browser-report.json通过：旧music:true不恢复BGM、无music脚本请求和全局播放器、闲置不产生音符；实际应用feedback实例仍可生成消除音效，关闭音效后不再创建音符。设置仅有音效/动画两行，截图remove-music-settings.png。未将自动音频验证表述为真人听感测试。
+
+构建163文件与源码相同；原localhost及局域网5197各163资源HTTP200且字节一致，music.js均404，dist也无此文件，见remove-music-assets-report.json。已有页面须刷新才能卸载已运行的旧播放器。本次仅本地，无GitHub操作。
+
+
+## 2026-10-30 恢复体力、关卡边界及季节图谱
+
+99/99单测通过，restore-rules-unit-tests.log。替换原测试开放的4项断言，验证5点耗尽拒绝、30分钟边界及累计恢复/上限、结算不重复扣体力、非法关卡不扣费、allowAll参数无法绕过、继续关卡回到真实边界、历史高关星级与库存保留。新增花树季节单调排序/各50物种与动物不变、旧树收藏按物种迁移一次且保留其他数据。第30关10步原断言通过。
+
+现行check-layout-final在390×752、320×480、1440×900及真实动画通过，restored-rules-gameplay-report.json；高关末关夹具明确给真实unlocked边界，不借测试开放。恢复锁定徽标后首轮发现首页图标伸出导致scrollWidth，已将徽标收在节点内，三尺寸复测通过。
+
+独立restored-rules-browser-report.json验证：开局目标取消免费、确认1减0、零体力开新局显示倒计时且不覆盖旧快照、续局同棋盘同run不重复扣、时间恢复后可再次入场；首页/地图锁定点击及未来章节主按钮受限。已通关节点图片及详情、未通关问号、点击详情不添加收藏均通过。旧lastLevel30/unlocked2及旧30关快照不能越级恢复，原星级30、金币1210、库存0/7/4和树谱物种保持。原spec脚本首次因Playwright遵守aria-disabled及注入夹具被版面覆盖而中止，修正为显式触发被锁入口的事件以验证处理器后完整通过；未修改实际权限以迎合测试。截图restored-map-question-marks.png、restored-energy-empty.png及三尺寸首页/地图已检查；最后将选中问号改白以维持对比，复核通过。
+
+构建163文件成功；原localhost:5197和192.168.2.39:5197全部文件HTTP200、源码/dist/HTTP字节一致，见restored-rules-assets-report.json。一次设计检测437条全advisory。季节物候依据及范围说明见SEASON-ORDER.md；不把观赏季分类宣称为全球统一花期。没有重置实际浏览器用户存档或使用GitHub写入。
+
+
+## 2026-10-30 正式发布收尾
+
+用户确认清除旧测试数据、不保留额外回滚版本。正式存档切换到 v2，原 v1 的 IndexedDB 与 localStorage 数据不导入；原记录与清理标记在同一事务提交，正式进度刷新后保留，旧标签页不能覆盖。只清理本游戏旧键。
+
+删除重复 collections-data.js 引用；生产 JS/CSS/图标使用内容哈希 URL；README 和部署说明统一为当前规则。npm test 99 项通过；test:browser 三尺寸、真实动画和 50 关流程通过；test:release 9 项检查、163 个生产资源及缓存头通过，浏览器无错误。覆盖全新用户、旧测试用户、重复刷新、取消/确认扣体力、免费续局、旧标签页隔离、多标签事务和 IndexedDB 不可用回退。发布前复核不含运行报告、环境文件或凭据。

@@ -9,15 +9,16 @@ test('50 关开局均为 8×8、无三连、有可行操作', () => {
   for (let id = 1; id <= 50; id++) for (let seed = 1; seed <= 5; seed++) {
     const g = new C.Game(id, rng(id * 10 + seed));
     assert.equal(g.board.length, 64); assert.equal(C.findMatches(g.board).length, 0); assert.ok(g.hint());
-    assert.ok(g.config.moves >= 18); assert.ok(g.config.target > 0);
+    assert.ok(g.config.moves >= (g.config.type==='ice'?10:18)); assert.ok(g.config.target > 0);
   }
 });
-test('PRD 显式示例 1 / 15 / 30 关优先于通用生成规则', () => {
+test('保留入门与第15关参数，第30关改为有节奏的外围解冻挑战', () => {
   const a=C.levelConfig(1),b=C.levelConfig(15),c=C.levelConfig(30);
   assert.deepEqual([a.type,a.colors,a.moves,a.target,a.color,a.reward],['color',5,25,30,0,50]);
   assert.deepEqual([b.type,b.colors,b.moves,b.target,b.reward,b.item],['collect',6,22,6,80,'hammer']);
-  assert.equal(b.difficulty,'普通');
-  assert.deepEqual([c.type,c.colors,c.moves,c.target,c.reward,c.item],['ice',6,20,12,120,'shuffle']);
+  assert.equal(b.difficulty,'小挑战');
+  assert.deepEqual([c.type,c.colors,c.moves,c.target,c.reward,c.item],['ice',6,10,24,120,'shuffle']);
+  assert.equal(c.difficulty,'章末挑战');assert.equal(c.iceLayout,'edges');
 });
 test('后期收集关生成最后一颗星糖后仍保留落底步数', () => {
   for(let id=1;id<=50;id++) {
@@ -25,8 +26,7 @@ test('后期收集关生成最后一颗星糖后仍保留落底步数', () => {
     assert.ok(c.moves-(c.target-1)*c.spawnEvery>=7,`第 ${id} 关末颗星糖至少保留 7 步落底`);
   }
 });
-test('五章同类型代表关目标逐级增加，步数收紧且覆盖三类关卡', () => {
-  const previous={};
+test('五章覆盖三类关卡，同阶段目标递增，章节交界允许舒缓回落', () => {
   for(let index=0;index<5;index++) {
     const chapter=C.chapterInfo(index);
     assert.equal(chapter.name,C.chapters[index]);assert.ok(chapter.description.length>10);
@@ -34,10 +34,17 @@ test('五章同类型代表关目标逐级增加，步数收紧且覆盖三类�
     for(const [n,id] of chapter.representatives.entries()) {
       const level=C.levelConfig(id), type=chapter.representativeTypes[n];
       assert.equal(level.chapterIndex,index);assert.equal(level.type,type);
-      if(previous[type]) {assert.ok(level.target>previous[type].target);assert.ok(level.moves<=previous[type].moves);assert.ok(level.colors>=previous[type].colors);}
-      previous[type]=level;
     }
   }
+  for(let chapter=1;chapter<5;chapter++) {
+    const previous=C.levelConfig((chapter-1)*10+1), current=C.levelConfig(chapter*10+1);
+    if(previous.type==='color'&&current.type==='color')assert.ok(current.target>previous.target);
+    const before=C.levelConfig((chapter-1)*10+5),after=C.levelConfig(chapter*10+5);
+    assert.ok(after.target>before.target);assert.ok(after.colors>=before.colors);
+  }
+  assert.ok(C.levelConfig(12).target<=C.levelConfig(9).target,'下一章轻松关可回落至上一章困难关的目标以内');
+  assert.ok(C.levelConfig(6).target<C.levelConfig(4).target);
+  assert.ok(C.levelConfig(6).moves>C.levelConfig(4).moves);
   const info=C.chapterInfo(0);info.moves.color=999;info.representatives[0]=50;
   assert.equal(C.levelConfig(1).moves,25);assert.equal(C.chapterInfo(0).representatives[0],1);
   assert.throws(()=>C.chapterInfo(5));assert.throws(()=>C.chapterInfo(-1));
@@ -75,7 +82,7 @@ test('条纹被消除时清空所在整行，炸弹连锁触发', () => {
   for (const i of [20,21,22,36,37,38]) assert.ok(removed.includes(i));
 });
 test('条纹+条纹、条纹+炸弹、双炸弹范围', () => {
-  for (const [a, b, count] of [['row','col',15], ['row','bomb',39], ['bomb','bomb',25]]) {
+  for (const [a, b, count] of [['row','col',15], ['row','bomb',24], ['col','bomb',24], ['bomb','bomb',25]]) {
     const g = bare(); g.board[27].special = a; g.board[28].special = b;
     assert.equal(g.comboArea(27, 28).size, count);
   }
@@ -129,21 +136,17 @@ test('0 步达标优先判胜；未达标判负', () => {
   const g=bare(); g.moves=0; g.progress=g.config.target; g.finish([]); assert.equal(g.state,'won');
   const h=bare(); h.moves=0; h.finish([]); assert.equal(h.state,'lost');
 });
-test('测试阶段无限体力：零体力可入场，重复入场与恢复均不改旧体力', () => {
-  const now=1900000000000,p=C.newProfile(now);p.energy=0;p.energyAt=now-10000000;
-  assert.equal(C.TEST_UNLIMITED_ENERGY,true);
-  for(let i=0;i<12;i++) assert.equal(C.enterLevel(p,1,now+i*1000),true);
-  assert.equal(p.energy,0);assert.equal(p.energyAt,now-10000000);
-  C.refreshEnergy(p,now+C.ENERGY_INTERVAL*10);assert.equal(p.energy,0);
-  const won=bare();won.state='won';won.bonusComplete=true;C.settle(p,won);assert.equal(p.energy,0);
-  const lost=bare();lost.state='lost';C.settle(p,lost);assert.equal(p.energy,0);
-  assert.equal(C.enterLevel(p,50,now,false),false); // Normal progression still applies when test access is disabled.
-  assert.equal(p.unlocked,2);assert.equal(C.buy(p,'moves'),false);
+test('有限体力恢复：上限5，每30分钟1点，确认入场扣1且零体力拒绝',()=>{
+ const now=1900000000000,p=C.newProfile(now);assert.equal(C.TEST_UNLIMITED_ENERGY,false);assert.equal(p.energy,5);
+ for(let n=0;n<5;n++)assert.equal(C.enterLevel(p,1,now+n*1000),true);assert.equal(p.energy,0);assert.equal(C.enterLevel(p,1,now+5000),false);assert.equal(p.energyAt,now);
+ C.refreshEnergy(p,now+C.ENERGY_INTERVAL-1);assert.equal(p.energy,0);C.refreshEnergy(p,now+C.ENERGY_INTERVAL);assert.equal(p.energy,1);assert.equal(p.energyAt,now+C.ENERGY_INTERVAL);assert.equal(C.enterLevel(p,1,now+C.ENERGY_INTERVAL),true);assert.equal(p.energy,0);
+ C.refreshEnergy(p,now+C.ENERGY_INTERVAL*10);assert.equal(p.energy,5);assert.equal(C.enterLevel(p,1,now+C.ENERGY_INTERVAL*10),true);assert.equal(p.energy,4);assert.equal(p.energyAt,now+C.ENERGY_INTERVAL*10);
+ const won=bare();won.state='won';won.bonusComplete=true;C.settle(p,won);assert.equal(p.energy,4);const lost=bare();lost.state='lost';C.settle(p,lost);assert.equal(p.energy,4);
 });
 
 test('锁定关卡不能扣体力；存档容错与中断对局重置连胜', () => {
   const p=C.newProfile(); assert.equal(C.enterLevel(p,2,Date.now(),false),false); assert.equal(p.energy,5);
-  assert.deepEqual(C.normalizeProfile(null).inventory,{hammer:2,shuffle:1,moves:0});
+  assert.deepEqual(C.normalizeProfile(null).inventory,{hammer:2,shuffle:2,moves:2});
   const s=C.normalizeProfile({version:1,coins:-3,energy:999,unlocked:500,streak:6,active:{id:1},stars:{1:9},inventory:{hammer:-8}});
   assert.equal(s.coins,0);assert.equal(s.energy,5);assert.equal(s.unlocked,50);assert.equal(s.stars[1],3);assert.equal(s.inventory.hammer,0);assert.equal(s.streak,0);
 });
@@ -188,11 +191,12 @@ test('收集物不覆盖条纹、炸弹和彩虹，顶行无普通糖时延后�
   g.fill([]);
   assert.deepEqual(g.board.slice(0, 8).map(t => t.id), ids);
   assert.equal(g.spawned, spawned);
-  g.turns++; g.board[3] = g.tile(2);
+  const allowed=g.config.collectColumns[0];
+  g.turns++; g.board[allowed] = g.tile(2);
   g.fill([]);
-  assert.equal(g.board[3].special, 'star');
+  assert.equal(g.board[allowed].special, 'star');
   assert.equal(g.spawned, spawned + 1);
-  for (const i of [0, 1, 2, 4, 5, 6, 7]) assert.equal(g.board[i].id, ids[i]);
+  for (const i of Array.from({length:8},(_,i)=>i).filter(i=>i!==allowed)) assert.equal(g.board[i].id, ids[i]);
   g.fill([]); assert.equal(g.spawned, spawned + 1);
   g.fill([]); assert.equal(g.spawned, spawned + 1);
 });
@@ -217,7 +221,7 @@ test('帧元数据区分普通消除、条纹、炸弹、彩虹与新生成的�
 });
 
 test('特殊组合元数据保留双方来源及组合范围，不重复触发已消费的来源', () => {
-  for(const [x,y,pattern] of [['row','col','cross'],['row','bomb','triple-cross'],['bomb','bomb','blast'],['rainbow','normal','rainbow-color'],['rainbow','rainbow','rainbow-all']]) {
+  for(const [x,y,pattern] of [['row','col','cross'],['row','bomb','triple-row'],['col','bomb','triple-col'],['bomb','bomb','blast'],['rainbow','normal','rainbow-color'],['rainbow','rainbow','rainbow-all']]) {
     const g=bare();g.board[27]=g.tile(x==='rainbow'?-2:3,x==='normal'?null:x);g.board[28]=g.tile(y==='rainbow'?-2:4,y==='normal'?null:y);
     const result=g.swap(27,28);assert.equal(result.valid,true);
     const first=result.frames.find(frame=>frame.kind==='clear'), effect=first.effects.find(effect=>effect.type==='combo');
@@ -234,37 +238,14 @@ test('首次说明记录兼容旧存档并过滤未知或重复糖果类型', ()
   assert.deepEqual(C.normalizeProfile({version:1,seenSpecials:['row','bomb','row','star','ice','unknown',null]}).seenSpecials,['row','bomb','star','ice']);
 });
 
-test('测试开放仅改变进入权限，关闭后恢复正式关卡边界且不改存档', () => {
-  const p=C.newProfile(1900000000000), before=structuredClone(p);
-  assert.equal(C.TEST_ALL_LEVELS_UNLOCKED,true);
-  for(let id=1;id<=50;id++) assert.equal(C.canEnterLevel(p,id),true);
-  for(const id of [0,51,1.5,'2',NaN]) assert.equal(C.canEnterLevel(p,id),false);
-  assert.deepEqual(p,before);
-  assert.equal(C.canEnterLevel(p,1,false),true);assert.equal(C.canEnterLevel(p,2,false),false);
-  assert.equal(C.enterLevel(p,41,1900000001000),true);
-  assert.equal(p.unlocked,1);assert.equal(p.lastLevel,41);assert.equal(C.resumeLevel(p),41);
-  assert.equal(C.resumeLevel(p,false),1);
-  const selected=structuredClone(p);
-  assert.equal(C.enterLevel(p,42,1900000002000,false),false);assert.deepEqual(p,selected);
+test('正式入口只接受已解锁关卡，旧跳关选中值回到真实解锁边界',()=>{
+ const now=1900000000000,p=C.newProfile(now);assert.equal(C.TEST_ALL_LEVELS_UNLOCKED,false);assert.equal(C.canEnterLevel(p,1),true);for(let id=2;id<=50;id++)assert.equal(C.canEnterLevel(p,id),false);
+ for(const id of [0,51,1.5,'2',NaN])assert.equal(C.canEnterLevel(p,id),false);assert.equal(C.canEnterLevel(p,41,true),false);assert.equal(C.enterLevel(p,41,now,true),false);assert.equal(p.energy,5);p.lastLevel=41;assert.equal(C.resumeLevel(p),1);p.unlocked=17;assert.equal(C.canEnterLevel(p,17),true);assert.equal(C.canEnterLevel(p,18),false);assert.equal(C.resumeLevel(p),17);
 });
 
-test('跳关正式结算保留真实奖励、星级和道具库存，不跳升正式解锁进度', () => {
-  const p=C.newProfile(), initialInventory={...p.inventory};
-  assert.equal(C.enterLevel(p,45),true);
-  const g=bare(45);g.state='won';g.bonusComplete=true;g.comboCoins=10;
-  const reward=C.settle(p,g);
-  assert.equal(reward.first,true);assert.equal(reward.coins,g.config.reward+10);
-  assert.equal(p.coins,reward.coins);assert.equal(p.stars[45],g.stars);
-  assert.equal(p.unlocked,1);assert.equal(p.lastLevel,46);
-  assert.equal(p.inventory.hammer,initialInventory.hammer+1);
-  assert.equal(p.inventory.shuffle,initialInventory.shuffle);assert.equal(p.inventory.moves,initialInventory.moves);
-  assert.equal(C.buy(p,'hammer'),true);assert.equal(p.coins,reward.coins-C.prices.hammer);
-  assert.equal(p.inventory.hammer,initialInventory.hammer+2);
-  const restored=C.normalizeProfile(p);
-  assert.equal(restored.coins,p.coins);assert.deepEqual(restored.inventory,p.inventory);assert.equal(restored.stars[45],g.stars);
-  assert.equal(restored.unlocked,1);assert.equal(C.canEnterLevel(restored,45,false),false);assert.equal(C.resumeLevel(restored,false),1);
-  const replay=bare(45);replay.state='won';replay.bonusComplete=true;const again=C.settle(restored,replay);
-  assert.equal(again.first,false);assert.equal(again.item,null);assert.equal(again.base,Math.floor(g.config.reward*.3));
+test('测试期间已取得的成绩收藏金币和库存保留，不因此越过正式解锁边界',()=>{
+ const legacy={...C.newProfile(),unlocked:1,lastLevel:46,coins:1200,stars:{45:2},collections:{flowers:[],animals:[45],trees:[]},inventory:{hammer:4,shuffle:7,moves:1}};const p=C.normalizeProfile(legacy);assert.equal(p.unlocked,1);assert.equal(C.resumeLevel(p),1);assert.equal(C.enterLevel(p,45),false);assert.equal(p.coins,1200);assert.equal(p.stars[45],2);assert.deepEqual(p.collections,legacy.collections);assert.deepEqual(p.inventory,legacy.inventory);
+ const first=bare(1);first.state='won';first.bonusComplete=true;C.settle(p,first);assert.equal(p.unlocked,2);assert.equal(C.canEnterLevel(p,45),false);assert.equal(p.stars[45],2);
 });
 
 test('正式解锁只沿已获星级连续推进，并兼容旧有解锁边界', () => {
@@ -278,13 +259,13 @@ test('正式解锁只沿已获星级连续推进，并兼容旧有解锁边界',
 });
 
 test('首页继续记住选关、失败与退出，通关后指向下一关且第 50 关不越界', () => {
-  const p=C.newProfile();assert.equal(C.resumeLevel(p),1);
+  const p=C.newProfile();assert.equal(C.resumeLevel(p),1);p.unlocked=25;
   C.enterLevel(p,24);assert.equal(C.resumeLevel(p),24);
   const lost=bare(24);lost.state='lost';C.settle(p,lost);assert.equal(C.resumeLevel(p),24);
   C.enterLevel(p,25);p.active=null;p.streak=0;assert.equal(C.resumeLevel(p),25);
   assert.equal(C.resumeLevel(C.normalizeProfile(p)),25);
   const won=bare(25);won.state='won';won.bonusComplete=true;C.settle(p,won);assert.equal(C.resumeLevel(p),26);
-  const last=bare(50);last.state='won';last.bonusComplete=true;C.settle(p,last);assert.equal(C.resumeLevel(p),50);
+  p.unlocked=50;const last=bare(50);last.state='won';last.bonusComplete=true;C.settle(p,last);assert.equal(C.resumeLevel(p),50);
   p.unlocked=28;assert.equal(C.resumeLevel(p,false),28);
   C.enterLevel(p,12);assert.equal(C.resumeLevel(p,false),12);
 });
@@ -317,11 +298,11 @@ test('胜利剩余步数一次性同步发射，完整连锁后按最终分数�
   const result=C.settle(p,g);assert.equal(result.stars,Math.max(1,C.scoreStars(g.score,g.config)));
   assert.equal(p.stars[1],result.stars);assert.equal(C.settle(p,g),null);assert.deepEqual(g.nextBonus(),[]);
 });
-test('流星激发特殊糖果，小熊糖只通过落底收集', () => {
-  const g=bare(5);g.board[0]=g.tile(-1,'star');g.board[1]=g.tile(2,'row');g.random=()=>0;
+test('流星可激发达标后生成的特殊糖果，小熊糖只通过落底收集', () => {
+  const g=bare(5);g.board[0]=g.tile(-1,'star');g.random=()=>0;
   // Refill uses a seeded source after the random target has been selected.
   const seeded=rng(888);let first=true;g.random=()=>{if(first){first=false;return 0;}return seeded();};
-  g.progress=g.config.target;g.moves=1;g.finish([]);const frames=g.nextBonus();
+  g.progress=g.config.target;g.moves=1;g.finish([]);g.board[1]=g.tile(2,'row');const frames=g.nextBonus();
   assert.equal(frames[0].target,1);assert.equal(frames[0].board[0].special,'star');
   assert.ok(frames.find(f=>f.kind==='clear').effects.some(e=>e.type==='row'));
   assert.ok(frames.filter(f=>f.kind==='clear').every(f=>!f.removed.some(i=>f.board[i]?.special==='star')));
@@ -341,31 +322,30 @@ test('同步流星选择同一盘糖果并避开小熊糖，超过格数时仅�
 });
 
 
-test('随机库存道具：50关开局一颗标记，三种道具均可出现且不覆盖冰块或小熊糖', () => {
- const types=new Set();
+test('50关开局不再必送道具，保持棋盘有解和初始目标完整', () => {
  for(let id=1;id<=50;id++)for(let seed=1;seed<=20;seed++){
   const g=new C.Game(id,rng(id*101+seed)),gifts=g.board.flatMap((tile,at)=>tile.drop?[{tile,at}]:[]);
-  assert.equal(gifts.length,1);const {tile,at}=gifts[0];types.add(tile.drop);
-  assert.equal(tile.special,null);assert.equal(g.ice.has(at),false);assert.equal(C.findMatches(g.board).length,0);assert.ok(g.hint());
+  assert.equal(gifts.length,0);assert.equal(g.dropCount,0);
+  assert.equal(C.findMatches(g.board).length,0);assert.ok(g.hint());
   assert.equal(g.score,0);assert.equal(g.moves,g.config.moves);assert.deepEqual(g.collectedItems,{hammer:0,shuffle:0,moves:0});
  }
- assert.deepEqual([...types].sort(),['hammer','moves','shuffle']);
 });
-test('补充道具按2%概率生成，消除所在格后领取，保留普通糖果分数与效果',()=>{
+test('补充道具按0.5%概率生成，消除所在格后领取，保留普通糖果分数与效果',()=>{
  for(const [roll,item]of [[.1,'hammer'],[.5,'shuffle'],[.9,'moves']]){
-  const g=bare();g.board[0]=null;const values=[0,.01,roll];g.random=()=>values.shift()??.5;const frames=[];g.fill(frames);
+  const g=bare();g.board[0]=null;const values=[0,.004,roll];g.random=()=>values.shift()??.5;const frames=[];g.fill(frames);
   assert.equal(g.board[0].drop,item);assert.equal(g.board[0].special,null);assert.deepEqual(frames[0].created,[{type:'pickup',item,at:0,random:true}]);
   assert.equal(g.collectedItems[item],0);const id=g.board[0].id,hits=[];g.clear(new Set([0]),new Map(),hits);
   assert.equal(g.collectedItems[item],1);assert.deepEqual(hits[0].pickups,[{item,at:0,id}]);assert.equal(hits[0].pickupTotals[item],1);
   assert.ok(hits[0].effects.every(e=>e.type==='match'));assert.equal(g.score,0);assert.equal(g.moves,g.config.moves);
   g.clear(new Set([0]),new Map(),[]);assert.equal(g.collectedItems[item],1);
  }
- const g=bare();g.board[0]=null;const values=[0,.02];g.random=()=>values.shift()??.5;g.fill([]);assert.equal(g.board[0].drop,undefined);
+ for(const roll of [.005,.01,.02]){const g=bare();g.board[0]=null;const values=[0,roll];g.random=()=>values.shift()??.5;g.fill([]);assert.equal(g.board[0].drop,undefined);}
 });
-test('道具补充上限三颗，保留已有特殊糖果，胜利奖励不再生成',()=>{
- const g=bare();g.board[62].drop='hammer';g.board[63].drop='shuffle';g.board[61].special='bomb';
- const originals=[g.board[61].id,g.board[62].id,g.board[63].id];for(let i=0;i<8;i++)g.board[i]=null;g.random=()=>0;const frames=[];g.fill(frames);
- assert.equal(g.board.filter(t=>t.drop).length,3);assert.equal(frames[0].created.filter(t=>t.random).length,1);assert.ok(originals.every(id=>g.board.some(t=>t.id===id)));
+test('道具每局最多掉落两颗，收走后不再补发，保留特殊糖果且胜利不再生成',()=>{
+ const g=bare();g.addRandomDrop(63);g.board[61].special='bomb';
+ const originals=[g.board[61].id,g.board[63].id];for(let i=0;i<8;i++)g.board[i]=null;g.random=()=>0;const frames=[];g.fill(frames);
+ assert.equal(g.board.filter(t=>t.drop).length,2);assert.equal(frames[0].created.filter(t=>t.random).length,1);assert.ok(originals.every(id=>g.board.some(t=>t.id===id)));
+ for(let i=0;i<64;i++)if(g.board[i]?.drop)g.clear(new Set([i]),new Map(),[]);
  for(let i=8;i<16;i++)g.board[i]=null;const more=[];g.fill(more);assert.equal(more[0].created.filter(t=>t.random).length,0);
  const won=bare();won.state='won';won.random=()=>0;won.board[0]=null;const reward=[];won.fill(reward);assert.equal(reward[0].created.filter(t=>t.random).length,0);
  const classic=new C.Game(1,rng(1),{randomDrops:false});assert.equal(classic.board.some(t=>t.drop||t.special),false);

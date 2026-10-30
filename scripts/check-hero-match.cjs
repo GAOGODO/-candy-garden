@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const base=process.env.CANDY_URL||'http://127.0.0.1:5197/';
 const out=path.join(__dirname,'..','.runtime');
-async function profile(p){return p.evaluate(async()=>(await(await CandyProfiles(Candy,'candy-garden.profile.v1')).read()).profile);}
+async function profile(p){return p.evaluate(async()=>(await(await CandyProfiles(Candy,'candy-garden.profile.v2')).read()).profile);}
 async function phase(p,value){await p.waitForFunction(value=>document.querySelector('.hero-match-board')?.dataset.demoPhase===value,value);}
 async function running(p){return p.evaluate(()=>document.getAnimations().filter(a=>a.effect?.target?.closest('.hero-match-board')&&a.playState==='running').length);}
 (async()=>{
@@ -12,7 +12,7 @@ async function running(p){return p.evaluate(()=>document.getAnimations().filter(
  try{
   for(const[width,height]of[[390,752],[320,480],[1440,900]]){
    const context=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference'});
-   await context.addInitScript(()=>localStorage.setItem('candy-garden.profile.v1',JSON.stringify({version:1,guide:true,settings:{sound:false,motion:true},seenSpecials:['row','col','bomb','rainbow','star','ice']})));
+   await context.addInitScript(()=>localStorage.setItem('candy-garden.profile.v2',JSON.stringify({version:1,guide:true,settings:{sound:false,motion:true},seenSpecials:['row','col','bomb','rainbow','star','ice']})));
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base);await phase(page,'ready');
    const before=await profile(page),button=await page.locator('.start-button').boundingBox(),panel=await page.locator('.welcome-panel').boundingBox();

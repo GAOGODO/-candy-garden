@@ -1,106 +1,95 @@
 # 糖果花园 · 糖果消消乐
 
-50 关原生 HTML / CSS / JavaScript 三消网页游戏，打开即玩，无运行时第三方依赖。当前试玩无需账号或邀请码。
+50 关原生 HTML / CSS / JavaScript 三消游戏，无运行时第三方依赖、账号或云存档。当前正式规则为有限体力、逐关解锁。
 
 ## 本地运行
 
-使用 Node.js 24.x，package.json 和 .nvmrc 已统一版本。没有需要安装的生产依赖。
+使用 Node.js 24.x（package.json 与 .nvmrc 已指定）。没有生产依赖需要安装。
 
-```sh
+~~~sh
 npm run dev
-```
+~~~
 
-默认访问 http://localhost:5197/；端口被占用时自动寻找下一个空闲端口，以终端输出为准。环境变量 `PORT` 可指定端口；显式指定的端口被占用时会报错，不占用其他项目端口。
-
-手机和电脑连接同一 Wi-Fi 时运行 `npm run trial`。它从 5198 开始寻找空闲端口，并打印手机应打开的电脑局域网地址。`npm run lan` 从 5197 开始提供局域网预览。手机上不能使用电脑的 localhost 地址。
+默认从 http://localhost:5197/ 寻找空闲端口；终端输出为实际地址。显式设置 PORT 时，端口冲突会报错，不占用其他项目端口。手机与电脑连接同一 Wi-Fi 后运行 npm run trial，从 5198 寻找空闲端口；npm run lan 从 5197 寻找。手机应使用终端输出的局域网地址。
 
 ## 构建与部署
 
-```sh
+~~~sh
 npm test
 npm run build
-```
+~~~
 
-构建生成独立的 `dist/`，包含 60 个静态文件：页面、脚本、样式、图标、照片署名和 50 张花卡照片。构建会重新生成该目录，勿在其中手动维护文件。
-
-仓库根目录已有 vercel.json：
+构建生成独立 dist/，当前包含 163 个静态文件：页面、8 个脚本、样式、图标、两份照片署名，以及花谱、动物谱、树谱各 50 张照片。dist/ 由构建生成，不手动维护，也不提交到 GitHub。
 
 | Vercel 设置 | 值 |
 | --- | --- |
-| Framework Preset | Other（配置值为 null） |
+| Framework Preset | Other（framework: null） |
 | Root Directory | 仓库根目录 ./ |
 | Build Command | npm run build |
 | Output Directory | dist |
 | Node.js | 24.x |
 | 环境变量 | 无需填写 |
 
-游戏在浏览器中运行；server.cjs 只用于本地预览。Vercel 应发布静态产物，不将 app.js 当成 Node.js 服务入口。
+本地游戏位于 candy-match/，上传到 GAOGODO/-candy-garden 时，其内容对应远端仓库根目录。server.cjs 仅用于本地预览，线上发布静态 dist/。详细步骤见 [TRIAL-DEPLOYMENT.md](TRIAL-DEPLOYMENT.md)。
 
-完整步骤、缓存策略、故障排查与上线复核见 [TRIAL-DEPLOYMENT.md](TRIAL-DEPLOYMENT.md)。其他静态托管平台也可使用 dist/；wrangler.jsonc 是可选的 Cloudflare 静态资源配置。
+构建为入口脚本、样式、图标生成内容哈希查询参数，内容变化时 URL 随之更新。vercel.json 要求所有资源重新验证缓存；其他托管平台应配置等效缓存头。项目没有 Service Worker。
 
 ## 当前玩法与显示
 
-- 8×8 棋盘，50 关、5 个章节；颜色收集、冰块清除、小熊糖落底三类目标。
-- 相邻交换、自动连锁、死局洗牌，以及条纹糖、炸弹糖、彩虹糖及其组合。
-- 糖果锤、洗牌、加 5 步；独立道具格被领取后加入库存。提示入口在棋盘下方，提示浮层不会挤动棋盘；底栏保持三个工具按钮。
-- 地图支持选关、查看已通关花卡及浏览 50 个花卡位置；重复通关不重复增加花卡数量。
-- 桌面使用 390×720 逻辑画布，随窗口等比缩放；手机适配实际视口与安全区。支持触屏、键盘、音效开关和减少动态效果。
-- 当前朋友试玩保留无限体力和临时全关开放：engine.js 中 `TEST_UNLIMITED_ENERGY`、`TEST_ALL_LEVELS_UNLOCKED` 均为 true。恢复逐关规则时可关闭开关，不需要清空存档。
+- 8×8 棋盘，50 关、5 个章节；颜色收集、冰块清除、小熊糖落底三类目标。第 30 关保留 10 步规则。
+- 体力上限 5，每 30 分钟恢复 1 点。确认新开、重试或下一关扣 1 点；目标弹窗取消不扣，恢复有效存档不重复扣。失败、离开不额外扣除或退还。
+- 必须逐关通关；已通过关卡可重玩，未解锁关卡不能进入。
+- 新用户金币 0、三种道具各 2 个；道具为糖果锤、洗牌、加 5 步。
+- 顶部补糖只生成普通糖，特殊糖通过消除生成。已有特殊糖按重力下落。冰层固定在棋盘格，不能随糖果移动。
+- 同向条纹按各自所在行/列消除，同线去重；横竖组合清十字。炸弹配横纹清 3 行，配竖纹清 3 列。
+- 达成目标后，依次完成已有特殊糖、剩余步数流星、最终清场，再计算最终星级和奖励。最终清场不生成新特殊糖，奖励去重。
+- 新开局先弹出目标任务，确认后开始；保存的对局直接恢复。低步数与结算进展不遮挡棋盘。
+- 首页上方为图谱筛选，糖果画下方为签到；花谱、动物谱、树谱各 50 项。分类从下一局新开生效，续局保留原类别。
+- 地图已通关按钮显示对应收藏照片并可查看详情，未通关显示问号；下方显示关号和星级。花谱、树谱按春夏秋冬排列，见 [SEASON-ORDER.md](SEASON-ORDER.md)。
+- 消除动画期间工具保持原色并暂时禁用。通关后顶部使用白色半透明蒙版，棋盘保留彩色；底部提供下一关，失败提供再试一次，50 关完成返回地图。
+- 仅保留游戏音效、音效开关和减少动态效果设置，已移除背景音乐。
 
-## 存档
+## 正式版本的一次性存档重置
 
-金币、库存、花卡、关卡成绩和设置保存在当前浏览器的 IndexedDB 中；同源多标签页通过事务与同步机制避免覆盖。存储不可用时会提示并使用页面内临时数据。没有账号、云同步或数据上报。
+本次上线按用户确认清除旧测试数据，不保留测试进度。测试存档键为 candy-garden.profile.v1，正式存档使用 candy-garden.profile.v2。
 
-局内点击主页或地图并确认离开时，保存最近一份临时对局，下一次从地图“返回游戏”可恢复；每轮确认离开覆盖上一份，胜负结算或清除进度时清理临时局。直接关闭浏览器、系统杀进程或突然刷新时，不保证保存尚未确认离开的当前棋盘。
+首次打开正式版时，创建正式存档并在同一 IndexedDB 事务中删除旧测试记录，写入清理标记；同时替换本游戏的 localStorage 备份。旧测试的关卡、体力、金币、库存、收藏、设置与临时对局不导入。正式版之后刷新、重开网页和更新资源都继续保留新进度，不重复重置。旧测试标签页使用独立键，不能覆盖正式进度。
 
-存档按协议、域名和端口隔离。将游戏从局域网地址换到 Vercel 域名后，旧进度不会自动迁移；旧地址的存档仍保留。请勿为更新版本要求玩家清空浏览器数据。
+只清理本游戏旧键，不调用 localStorage.clear()，不删除其他应用数据。没有额外创建回滚分支、标签或备份。
 
-## 浏览器检查
+正式进度以 IndexedDB 为主；多标签页通过事务和消息同步。IndexedDB 不可用时尝试 localStorage 备份，并提示持久存储状态；两者都不可用时只能保存本页面数据。
 
-规则测试 `npm test` 只使用 Node.js。浏览器检查需要额外安装 Playwright 和 Chromium；它们仅用于开发检查，不参与静态网站构建。
+局内点击主页或地图直接保存最近一局，首页或地图可恢复。胜负结算或主动清除进度会清理临时局。直接关闭浏览器或被系统终止，不保证保存尚未退出的棋盘。存档按协议、域名和端口隔离，没有跨设备或跨域迁移。
 
-```sh
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium
-```
+## 验证
 
-先启动本地预览，再在另一终端执行：
-
-```sh
+~~~sh
+npm test
+npm run build
 npm run test:browser
-npm run test:tool-art
-npm run test:hero
-```
+~~~
 
-所有浏览器检查默认使用 http://127.0.0.1:5197/。预览端口变更时使用 `CANDY_URL`；也可以用 `PLAYWRIGHT_MODULE` 指向已有 Playwright 模块，`CHROME_PATH` 指向已有 Chromium/Chrome 可执行文件。路径由当前机器提供，仓库未写死个人电脑路径。
+规则测试只依赖 Node.js。浏览器检查另需 Playwright 和 Chromium，不参与生产构建。可通过 PLAYWRIGHT_MODULE 指定已有 Playwright 模块，CHROME_PATH 指定浏览器。
 
-PowerShell 示例：
+- test:layout-final：三种尺寸、图谱、目标确认、保存恢复、重力动画、结算、重试、下一关及第 50 关。
+- test:release：从 dist/ 启动独立空闲端口，检查生产资源、哈希和缓存头；覆盖新用户、旧测试存档清理、新进度保留、旧标签页隔离和存储回退。
+- test:browser：依次执行以上两项，作为当前浏览器验收入口。旧日期检查入口兼容当前布局套件，其余历史脚本不作为当前发布门禁。
+- test:balance：50 关固定种子采样与回放；采样结果不代表真实玩家通关率。
 
-```powershell
-$env:CANDY_URL = 'http://127.0.0.1:5198/'
-npm run test:hero
-```
+发布后可设置 CANDY_RELEASE_URL 为正式网址，再运行 test:release；浏览器使用隔离测试上下文，不操作真实玩家浏览器。报告和截图写入被忽略的 .runtime/。
 
-macOS / Linux 示例：
-
-```sh
-CANDY_URL=http://127.0.0.1:5198/ npm run test:hero
-```
-
-检查使用隔离的浏览器上下文与测试存档，报告及截图写入被 Git 忽略的 .runtime/。
-
-## 文件与素材
+## 文件与照片许可
 
 | 文件 | 用途 |
 | --- | --- |
-| engine.js | 棋盘、关卡、奖励及存档规则 |
-| app.js / styles.css | 页面、操作与视觉布局 |
-| profile-store.js | IndexedDB 事务、旧存档迁移与标签页同步 |
-| visuals.js / feedback.js | 糖果与工具图形、消除反馈及音效 |
-| flowers.js / bloom-*.jpg | 50 朵花卡资料与照片 |
-| PHOTOS.md | 照片来源、作者与许可署名，发布时保留 |
-| scripts/public-assets.cjs | 本地服务器和静态构建共享的公开资源清单 |
-| scripts/ / tests/ | 构建、浏览器检查与规则测试 |
-| vercel.json / TRIAL-DEPLOYMENT.md | Vercel 配置与部署说明 |
+| engine.js / level-rules.js | 棋盘、目标、难度、体力和奖励规则 |
+| app.js / styles.css | 页面、交互与布局 |
+| profile-store.js | 正式存档隔离、旧测试清理、事务与同步 |
+| visuals.js / feedback.js | 图形、消除反馈与音效 |
+| flowers.js / collections-data.js | 三类收藏资料 |
+| PHOTOS.md / COLLECTION-SOURCES.md | 照片来源、作者和许可署名，随站发布 |
+| scripts/public-assets.cjs | 构建和预览共享的发布资源清单 |
 
-PRODUCT.md、DESIGN.md、VERIFICATION.md 保留历史演进和验收记录，可能包含已被后续调整覆盖的描述；当前运行与部署说明以本文件、部署文档及现有代码为准。历史图片和本地报告归档在 .runtime/，不上传、不构建。
+照片包含 CC BY-NC 等非商业许可。保留作者、来源与许可链接；商业使用前逐项核实或替换授权。源码文档、测试、环境文件和本地报告不作为站点公开资源。
+
+PRODUCT.md、DESIGN.md、VERIFICATION.md 保存历史演进，旧记录可能被后续决定覆盖；当前运行规则以本文件、部署说明和代码为准。

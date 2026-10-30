@@ -1,65 +1,80 @@
-# 游戏试玩与 Vercel 部署
+# 游戏发布与 Vercel 部署
 
-本项目是浏览器静态游戏，无业务后端、账号或邀请码。构建产物为 dist/，不需要邀请码密钥、Cookie 配置或服务端数据库。
+项目是浏览器静态游戏，无业务后端、账号、云存档或邀请码。Node.js 24.x 构建生成 dist/，无需环境变量。
 
-## 本地试玩
+## 本地与生产预览
 
-使用 Node.js 24.x。
+npm run dev 从 5197 寻找空闲端口；npm run trial 在局域网从 5198 寻找，实际地址以终端输出为准。显式 PORT 冲突会报错。手机与电脑需在同一网络。
 
-```sh
-npm run dev
-npm run trial
-```
-
-以上为两种入口，按需选择一个运行：dev 仅监听本机，从 5197 寻找空闲端口；trial 监听电脑局域网 IPv4 地址，从 5198 寻找空闲端口。实际地址以终端输出为准，避免与其他项目冲突。手机需与电脑连接同一网络，并允许对应端口的局域网访问。
-
-## 部署到 Vercel
-
-1. 在 Vercel 导入 GitHub 私有仓库 GAOGODO/-candy-garden，选择最新 main 提交。
-2. Root Directory 保持仓库根目录 ./。GitHub 仓库中游戏已经位于根目录，不再填写本地文件夹名 candy-match。
-3. 使用 Other 预设，Build Command 为 npm run build，Output Directory 为 dist。vercel.json 已固定这三个值并覆盖项目的对应设置；Node.js 使用 package.json 指定的 24.x。
-4. Install Command 保持默认，无需设置任何环境变量。不要使用 npm run dev、npm start 或 node app.js 作为生产构建命令。
-5. 部署后确认部署详情中的 Git 提交与最新 main 一致、状态为 Ready，再打开实际分配的网址。
-
-已有失败部署时，使用包含本次 vercel.json 的最新提交重新部署。不要只对旧提交反复点 Redeploy；旧提交不包含新增配置。Vercel 项目需要继续连接到正确仓库及 main 分支。不要将本机 .runtime/、环境文件、浏览器测试或源码文档当作网站输出目录。
-
-server.cjs 是本地预览工具，线上仅发布 dist/。浏览器所需的 JavaScript 直接作为静态资源提供，不经过 Node.js 服务入口的 CommonJS 打包。
-
-## 构建与更新缓存
-
-```sh
+~~~sh
 npm test
 npm run build
-```
+npm run test:browser
+~~~
 
-构建仅包含 scripts/public-assets.cjs 中的 60 个文件。每次重新生成 dist/，排除旧木牌、旧花朵图集及旧照片；保留 50 张当前花卡照片和 PHOTOS.md 署名。
+浏览器检查需要 Playwright 与 Chromium，可用 PLAYWRIGHT_MODULE、CHROME_PATH 指定运行环境。test:release 会用空闲端口只提供 dist/，测试正式构建，而非开发页面。
 
-脚本、样式和图片使用固定文件名。vercel.json 设置 `Cache-Control: public, max-age=0, must-revalidate`，使浏览器复用资源前先验证版本，避免长期缓存旧脚本；同时设置 `X-Content-Type-Options: nosniff`。其他平台需要配置等效缓存头。更新代码无需清理玩家存档。
+## 发布前流程
+
+1. 从远端 main 建立同步基线，复核本地与远端差异，保留正常 Git 提交历史；本次按用户要求不额外创建回滚分支、标签或备份。
+2. 排除 .runtime/、.impeccable/、dist/、node_modules/、环境文件和托管平台本地配置。
+3. 测试规则、布局和正式版清理流程。覆盖全新用户与旧测试用户；确认正式进度刷新后仍保留。
+4. 更新 GitHub 后先核对对应提交的 Vercel 预览部署，再核对正式网址。GitHub 提交成功与线上部署成功分别确认。
+
+## Vercel 设置
+
+| 项目 | 值 |
+| --- | --- |
+| Repository | GAOGODO/-candy-garden |
+| Branch | main |
+| Framework Preset | Other（framework: null） |
+| Root Directory | ./ |
+| Build Command | npm run build |
+| Output Directory | dist |
+| Node.js | 24.x |
+| Environment Variables | 无 |
+
+游戏在远端仓库根目录，不填写本地文件夹名 candy-match。不要以 npm run dev、npm start 或 node app.js 作为生产入口。server.cjs 只是本地预览工具。
+
+vercel.json 固定构建设置和响应头。等待部署 Ready，核对 Git 提交后再检查页面；旧提交重新部署不会包含新修改。私有 GitHub 仓库不会自动限制部署网站的访问，访问保护按试玩范围设置。
+
+## 资源和缓存
+
+scripts/public-assets.cjs 明确列出 163 个发布文件，包括花谱、动物谱、树谱各 50 张照片及两份署名。每次构建重新生成 dist/，只公开清单内资源。
+
+生产入口对脚本、样式、图标使用内容哈希查询参数。Vercel 对所有资源设置 Cache-Control: public, max-age=0, must-revalidate，并设置 X-Content-Type-Options: nosniff。其他平台需要等效配置。没有 Service Worker，不清除整站或其他应用的缓存存储。
+
+## 本次清除旧测试数据
+
+本次已获用户确认：正式版不迁移旧测试进度。首次进入时，profile-store.js 使用 candy-garden.profile.v2 创建正式存档；在同一事务里删除 profiles 中的 candy-garden.profile.v1，写入清理版本标记，再清除同名 localStorage 旧备份。
+
+旧关卡、星级、体力、金币、库存、收藏、签到、设置及临时对局重置。初始为第 1 关、5 点体力、0 金币、道具各 2 个、收藏为空。新手引导与设置也恢复默认。
+
+正式版使用独立存档键，之后刷新和重新打开不会再清除新进度；旧测试标签页不能覆盖它。只删除本游戏旧键，不清除其他应用数据。清理发生在用户访问对应域名时，不是服务器远程删除所有浏览器数据；其他域名的存档受浏览器同源隔离，不会自动迁移。
+
+## 当前正式规则
+
+体力上限 5，每 30 分钟恢复 1 点，确认新开局扣 1 点，取消和续局不扣；必须逐关解锁。第 30 关保持 10 步。首页或地图导航直接保存当前对局，不弹退出确认。只有游戏音效，没有背景音乐。完整说明见 README.md。
+
+## 部署复核
+
+- 核对部署提交、状态、构建日志，以及生产 JS/CSS 内容版本和缓存头。
+- 全新用户：初始库存和体力正确，目标确认后入场，锁定关卡不可跳过。
+- 旧测试用户：IndexedDB 和 localStorage 的旧测试记录清除；新进度多次刷新仍保留。
+- 检查首页、地图问号/照片、收藏详情和三类图片；无脚本错误或关键资源 404。
+- 完成交换与道具操作，退出保存后恢复棋盘、步数、库存；验证重试、下一关与结算。
+- 真实手机核对触控、短屏、安全区和图片加载；微信分享需另外验证微信浏览器。
+
+可设置 CANDY_RELEASE_URL 为待验部署地址执行 npm run test:release。浏览器测试用隔离上下文，报告放在 .runtime/，不操作真实玩家存档。
 
 ## 常见问题
 
 | 现象 | 核对项 |
 | --- | --- |
-| cjs 输出不支持 await，或把浏览器脚本当后端入口 | 是否构建最新提交；根目录是否正确；是否读取到 framework: null 和 outputDirectory: dist |
-| 找不到输出目录 / 网站 404 | Build Command 是否为 npm run build，输出是否为 dist；该目录内应直接有 index.html |
-| 页面仍是旧版 | 检查部署提交、状态、当前别名指向的部署及响应缓存头；必要时对最新提交执行不使用构建缓存的重建 |
-| 日志仍显示需要邀请码 | 当前构建日志应显示“当前试玩无需邀请码”；确认选择的是最新 main |
-| 玩家无法进入、要求登录 Vercel | 检查使用的是否为正确生产地址及该部署的访问保护设置；按预期试玩范围自行决定访问权限 |
-| 新网址没有原来的进度 | 浏览器按协议、域名、端口隔离存档；没有云同步，换地址不会自动迁移 |
-| npm 的 cache-dir 警告 | 先定位最后的实际错误；该警告本身不代表静态构建失败 |
+| 网站 404 / 找不到输出目录 | 输出 dist，目录内直接有 index.html |
+| 将浏览器脚本当作服务端打包 | 框架 Other，构建 npm run build，发布静态目录 |
+| 仍显示旧版 | 部署提交、别名指向、状态、脚本版本与响应缓存头 |
+| 提示登录 Vercel | 部署访问保护与实际访问地址 |
+| 换网址没有进度 | 存档按协议、域名、端口隔离，未提供云同步 |
 
-## 上线复核
-
-- 查看部署状态、对应 Git 提交和完整日志，确认无构建错误。
-- 检查首页、开始游戏、地图、花卡图鉴及图片请求，无脚本错误或关键资源 404。
-- 完成一次交换、领取道具；通过游戏内退出确认保存，刷新后从地图返回游戏，核对步数、棋盘和库存。
-- 在真实手机和目标网络测试触控、短屏、安全区及图片加载；如需微信内分享，也要在微信浏览器测试。
-- 检查更新后的 JS/CSS 内容及缓存头。单独的本地构建通过不能证明线上部署成功。
-
-朋友试玩仍保留无限体力和全关临时开放，正式奖励、金币和库存照常保存。公开试玩地址可被转发；私有 GitHub 仓库不会自动限制已部署网站的访问。本站不包含账号、云存档或数据上报。确认离开游戏时只保留最近一轮临时对局，直接关闭浏览器不保证保存未确认退出的棋盘。
-
-## 其他托管平台与资料
-
-任何支持 HTTPS 的静态托管平台都可使用 dist/。wrangler.jsonc 仅作为 Cloudflare Workers 静态资源候选配置，Vercel 不使用它。照片许可与署名见 [PHOTOS.md](PHOTOS.md)，部署时应保留；项目运行和检查命令见 [README.md](README.md)。
-
-Vercel 官方参考：[项目静态配置](https://vercel.com/docs/project-configuration/vercel-json)、[构建设置](https://vercel.com/docs/builds/configure-a-build)、[Node.js 版本](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
+照片许可与署名见 PHOTOS.md、COLLECTION-SOURCES.md；部分照片仅许可非商业使用，商业发布前需核实或更换。wrangler.jsonc 是 Cloudflare 静态托管备选配置，Vercel 不使用它。

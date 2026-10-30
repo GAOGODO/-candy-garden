@@ -37,6 +37,8 @@
       const targets = effect.targets || effect.cells || removed;
       const sourceAt = type => sources.find(source => source.type === type && validCell(source.at))?.at ?? at;
       const identity = (type, position = sourceAt(type), extra = {}) => add({ type, at: position, targets, ...extra });
+      const lineIdentity = (type, position) => identity(type, position, { targets: targets.filter(cell =>
+        type === 'row' ? Math.floor(cell / 8) === Math.floor(position / 8) : cell % 8 === position % 8) });
       const cross = radius => {
         const row = Math.floor(at / 8), col = at % 8;
         for (let offset = -radius; offset <= radius; offset++) {
@@ -48,7 +50,15 @@
       else if (effect.pattern === 'rainbow-special') {
         identity('rainbow');
         if(!effect.sequential) for (const type of unique(sourceTypes)) if (['row', 'col', 'bomb'].includes(type) && !(frame.effects || []).some(other=>other.type===type)) identity(type);
-      } else if (effect.pattern === 'cross') cross(0);
+      } else if (effect.pattern === 'row' || effect.pattern === 'col') {
+        const origins = sources.filter(source => source.type === effect.pattern && validCell(source.at)).map(source => source.at);
+        for (const origin of origins.length ? origins : [at]) lineIdentity(effect.pattern, origin);
+      } else if (effect.pattern === 'triple-row' || effect.pattern === 'triple-col') {
+        const type = effect.pattern === 'triple-row' ? 'row' : 'col', line = type === 'row' ? Math.floor(at / 8) : at % 8;
+        for (let offset = -1; offset <= 1; offset++) if (line + offset >= 0 && line + offset < 8)
+          lineIdentity(type, at + offset * (type === 'row' ? 8 : 1));
+      }
+      else if (effect.pattern === 'cross') cross(0);
       else if (effect.pattern === 'triple-cross') { cross(1); identity('bomb', at); }
       else if (effect.pattern === 'blast') identity('bomb', at, { radius: 2 });
       else for (const type of unique(sourceTypes)) if (['row', 'col', 'bomb', 'rainbow'].includes(type)) identity(type);
@@ -64,8 +74,8 @@
     const sounds = identities.length ? [...identities] : kinds.includes('combo') ? [] : ['match'];
     if (kinds.includes('combo') || (frame.combo || 1) >= 3) sounds.push('combo');
     const pattern = effects.find(effect => effect.type === 'combo')?.pattern;
-    const comboWeights = { 'rainbow-color': .19, 'rainbow-special': .36, 'rainbow-all': .48, cross: .3, 'triple-cross': .4, blast: .46 };
-    const comboLifts = { 'rainbow-color': 0, 'rainbow-special': .5, 'rainbow-all': 2, cross: .3, 'triple-cross': 1, blast: 1.5 };
+    const comboWeights = { 'rainbow-color': .19, 'rainbow-special': .36, 'rainbow-all': .48, cross: .3, 'triple-row': .4, 'triple-col': .4, 'triple-cross': .4, blast: .46 };
+    const comboLifts = { 'rainbow-color': 0, 'rainbow-special': .5, 'rainbow-all': 2, cross: .3, 'triple-row': 1, 'triple-col': 1, 'triple-cross': 1, blast: 1.5 };
     return { effects, sounds: sounds.map(kind => ({
       kind, combo: (frame.combo || 1) + (kind === 'combo' ? comboLifts[pattern] || 0 : 0),
       volume: kind === 'combo' && sounds.length > 1 ? comboWeights[pattern] || .32 : sounds.length > 1 ? .58 : 1
@@ -82,7 +92,7 @@
     const combo = effects.find(effect => effect.type === 'combo');
     const strongerCombo = combo && combo.pattern !== 'rainbow-color';
     let duration = kinds.includes('rainbow') ? 1800 : kinds.includes('bomb') ? 1500 : 1200;
-    if (strongerCombo) duration = ['rainbow-all','rainbow-special','triple-cross'].includes(combo.pattern) ? 2300 : 2000;
+    if (strongerCombo) duration = ['rainbow-all','rainbow-special','triple-row','triple-col','triple-cross'].includes(combo.pattern) ? 2300 : 2000;
     if (range >= 40) duration = Math.max(duration, 2300);
     else if (range >= 24) duration = Math.max(duration, 2000);
     else if (range >= 16) duration = Math.max(duration, 1500);
@@ -92,31 +102,40 @@
     return { special, preview, travel, clear, total: preview + travel + clear };
   }
 
-  // A chain is displayed in the same causal order recorded by the engine.
-  // Future power-ups survive earlier impacts; removed candy never reappears.
+  // Events at the same causal depth share a clock. A later hit starts the next
+  // wave; future power-ups survive earlier impacts and cleared candy stays gone.
   function sequence(frame = {}) {
     if(frame.kind !== 'clear') return [frame];
     const raw=(frame.effects || []).filter(effect=>supported.includes(effect.type));
     if(!raw.some(effect=>effect.type!=='match')) return [frame];
-    const matches=raw.filter(effect=>effect.type==='match');
-    const events=[...(matches.length?[{...matches[0],cells:unique(matches.flatMap(effect=>effect.cells))}]:[]),...raw.filter(effect=>effect.type!=='match')];
     const allowed=new Set(frame.removed || []), removed=new Set(), ice=new Set(frame.iceBefore || [...(frame.ice || []),...(frame.broken || [])]);
     const board=(frame.board || []).map(tile=>tile?{...tile}:null), stages=[];
     for(const effect of raw) if(effect.type==='combo') for(const source of effect.sources || []) if(source.tile && validCell(source.at)) board[source.at]={...source.tile};
     // Rainbow combinations are one simultaneous activation. Keep every real
     // origin/range on the same clock rather than serializing converted candies.
     const rainbowCombo=raw.find(effect=>effect.type==='combo' && effect.pattern==='rainbow-special');
-    if(rainbowCombo || frame.simultaneous) return [{...frame,board,effects:raw.map(effect=>({...effect,sequential:true})),
+    if(rainbowCombo) return [{...frame,board,effects:raw.map(effect=>({...effect,sequential:true})),
       simultaneous:true,stageIndex:0,stageCount:1,triggerType:rainbowCombo?'combo':'bonus',activatedAt:rainbowCombo?.at ?? raw[0]?.at,causedBy:null,removedBefore:[]}];
-    for(let index=0;index<events.length;index++) {
-      const event=events[index], future=new Set(events.slice(index+1).filter(e=>['row','col','bomb','rainbow'].includes(e.type)).map(e=>e.at));
-      const targets=unique((event.cells || event.targets || []).filter(at=>allowed.has(at) && !removed.has(at)));
+    const byId=new Map(raw.filter(event=>event.id!==undefined).map(event=>[event.id,event])), depths=new Map();
+    const depth=(event,seen=new Set())=>{
+      if(depths.has(event))return depths.get(event);
+      const parent=byId.get(event.causedBy);
+      const value=!parent || seen.has(event) ? 0 : depth(parent,new Set([...seen,event]))+1;
+      depths.set(event,value);return value;
+    };
+    const grouped=new Map();
+    for(const event of raw){const wave=depth(event);if(!grouped.has(wave))grouped.set(wave,[]);grouped.get(wave).push(event);}
+    const waves=[...grouped].sort(([a],[b])=>a-b).map(([,events])=>events);
+    for(let index=0;index<waves.length;index++) {
+      const events=waves[index], future=new Set(waves.slice(index+1).flat().filter(e=>['row','col','bomb','rainbow'].includes(e.type)).map(e=>e.at));
+      const targets=unique(events.flatMap(event=>event.cells || event.targets || []).filter(at=>allowed.has(at) && !removed.has(at)));
       const cells=targets.filter(at=>!future.has(at));
-      if(event.type==='match' && !cells.length) continue;
+      if(events.every(event=>event.type==='match') && !cells.length) continue;
       const current=board.map((tile,at)=>removed.has(at)?null:tile?{...tile}:null);
       const broken=[], priorIce=[...ice];
       for(const at of ice) if(cells.some(cell=>cell===at || (!board[cell]?.drop && (Math.abs(Math.floor(cell/8)-Math.floor(at/8))+Math.abs(cell%8-at%8)===1)))) {ice.delete(at);broken.push(at);}
-      stages.push({...frame,board:current,iceBefore:priorIce,ice:[...ice],removed:cells,broken,effects:[{...event,cells:targets,sequential:true}],created:[],stageIndex:stages.length,triggerType:event.type,activatedAt:event.at,causedBy:event.causedBy ?? null,removedBefore:[...removed]});
+      const effects=events.map(event=>({...event,cells:(event.cells || event.targets || []).filter(at=>allowed.has(at)),sequential:true}));
+      stages.push({...frame,board:current,iceBefore:priorIce,ice:[...ice],removed:cells,broken,effects,created:[],simultaneous:events.length>1,stageIndex:stages.length,triggerType:events.length===1?events[0].type:'wave',activatedAt:events[0].at,activatedAts:events.map(event=>event.at),causedBy:events[0].causedBy ?? null,removedBefore:[...removed]});
       cells.forEach(at=>removed.add(at));
     }
     const remainder=[...allowed].filter(at=>!removed.has(at));

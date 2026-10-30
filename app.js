@@ -13,14 +13,16 @@
     return {left:r.left/scale,top:r.top/scale,right:r.right/scale,bottom:r.bottom/scale,width:r.width/scale,height:r.height/scale};
   }
   resizePreview();
-  const KEY = 'candy-garden.profile.v1';
+  const KEY = CandyProfiles.KEY;
   const unlimitedEnergy = C.TEST_UNLIMITED_ENERGY;
   const coachRoot = document.querySelector('#coach-root');
-  let coachFrame = 0, homeLevel = null, mapLevel = null, homeGesture = null, hintVisible = false, boardLayout = null, exitDestination = 'levels', settlingGame = null, comboTimer, albumScroll = 0, albumFocus = 0;
+  let coachFrame = 0, homeLevel = null, mapLevel = null, homeGesture = null, hintVisible = false, boardLayout = null, settlingGame = null, comboTimer, albumScroll = 0, albumFocus = 0;
   const itemNames = { hammer: '糖果锤', shuffle: '洗牌', moves: '加 5 步' };
   const typeNames = { color: '目标关', collect: '收集关', ice: '冰块关' };
   const store = await CandyProfiles(C, KEY);
   let record = await store.read(), profile = record.profile, storageOK = store.persistent;
+  // Normalize collection data in existing IndexedDB profiles.
+  record = await store.update(p=>{C.normalizeCollections(p);delete p.settings.music;});profile=record.profile;
   if (profile.active) {
     record = await store.update(p => { if (p.active) { p.active = null; if(!C.Game.restore(p.temporary))p.streak = 0; } }); profile = record.profile;
   }
@@ -36,9 +38,11 @@
   };
   let screen = 'home', game = null, chapter = Math.floor((C.resumeLevel(profile) - 1) / 10), selected = null;
   let busy = false, paused = false, hammerMode = false, hintPair = [], guidePair = [], guideStep = 0, guideAdvance = false;
+  let pendingStart = null;
   let modalType = null, previousFocus = null, toastTimer, hintTimer, pointer = null, suppressClickUntil = 0, result = null, animationToken = 0;
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const motion = () => profile.settings.motion && !motionQuery.matches;
+  const gravityAnimations = new Set();
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function adopt(next) {
     if (next.revision < record.revision) return;
@@ -59,6 +63,11 @@
   }
   const feedback = window.CandyFeedback?.create({ enabledSound: () => profile.settings.sound, enabledMotion: motion, board: () => document.querySelector('#board') });
   const sound = (kind = 'match', combo = 1) => feedback?.sound(kind, combo);
+  const collectionLabels={flowers:'花谱',animals:'动物谱',trees:'树谱'};
+  let albumCategory=profile.selectedCollection;
+  const collectionEntry=(type,id)=>type==='flowers'?CandyFlowers.forLevel(id):CandyCollections[type][id-1];
+  const hasCollection=(type,id)=>(profile.collections[type] || []).includes(id);
+  const collectionImage=(entry,cls='flower-photo')=>`<img class="${cls}" src="${esc(entry.image)}" alt="${esc(entry.name)}（${esc(entry.scientific)}）" loading="lazy">`;
   function resetLessons() { discovery = null; discoveryQueue = []; queuedTypes = new Set(); }
   function queueLessons(frames = []) {
     const found = new Set();
@@ -108,7 +117,7 @@
     layoutObserver?.disconnect();
     for (const selector of ['.portrait-shell','.board-section','#guide']) { const node=document.querySelector(selector); if (node) layoutObserver?.observe(node); }
   }
-  function applySettings() { document.documentElement.classList.toggle('reduce-motion', !motion()); syncHeroDemo(); }
+  function applySettings() { document.documentElement.classList.toggle('reduce-motion', !motion()); if(!motion())for(const animation of gravityAnimations)animation.finish(); syncHeroDemo(); }
   const starIcons = n => [1, 2, 3].map(i => icon('star', i <= n ? 'filled' : 'empty')).join('');
   function resources() {
     C.refreshEnergy(profile);
@@ -120,7 +129,7 @@
   function footer() { return `<footer class="site-footer"><span>${icon('leaf')} 一点点消除，一整天好心情。</span><button data-action="help">玩法帮助 ${icon('help')}</button></footer>`; }
   function gardenArt() {
     const tiles = [0, 0, 0, 4, 2, 3, 1, 5, 3];
-    return `<div class="garden-art" aria-hidden="true"><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><span class="art-star art-star-one">${icon('star')}</span><span class="art-star art-star-two">${icon('star')}</span><span class="art-dot dot-one"></span><span class="art-dot dot-two"></span><div class="candy-mosaic hero-match-board" data-demo-phase="match">${tiles.map((color, i) => `<span class="art-candy art-candy-${i}"><span class="hero-piece" data-color="${color}">${sweet({ color, special: i === 4 ? 'row' : null })}</span></span>`).join('')}<span class="hero-demo-fx">${[0,1,2].map(i=>`<span class="hero-spark-group" style="--spark-column:${i}">${[-1,0,1].map((direction,j)=>`<i style="--spark-dx:${direction*19}px;--spark-dy:${j===1?-27:-16}px;--spark-color:${['#ee8b9e','#efce68','#b79ad5'][j]}"></i>`).join('')}</span>`).join('')}</span></div><span class="art-caption">把小小快乐，连在一起。</span><span class="floating-label">${icon('heart')} 甜度刚刚好</span></div>`;
+    return `<div class="garden-art" aria-hidden="true"><span class="art-star art-star-one">${icon('star')}</span><span class="art-star art-star-two">${icon('star')}</span><span class="art-dot dot-one"></span><span class="art-dot dot-two"></span><div class="candy-mosaic hero-match-board" data-demo-phase="match">${tiles.map((color, i) => `<span class="art-candy art-candy-${i}"><span class="hero-piece" data-color="${color}">${sweet({ color, special: i === 4 ? 'row' : null })}</span></span>`).join('')}<span class="hero-demo-fx">${[0,1,2].map(i=>`<span class="hero-spark-group" style="--spark-column:${i}">${[-1,0,1].map((direction,j)=>`<i style="--spark-dx:${direction*19}px;--spark-dy:${j===1?-27:-16}px;--spark-color:${['#ee8b9e','#efce68','#b79ad5'][j]}"></i>`).join('')}</span>`).join('')}</span></div><span class="art-caption">把小小快乐，连在一起。</span><span class="floating-label">${icon('heart')} 甜度刚刚好</span></div>`;
   }
   let heroDemo;
   function syncHeroDemo(restart = false) {
@@ -188,16 +197,21 @@
     const claimed = profile.dailyDate === C.dateKey(Date.now());
     return `<button class="daily-checkin ${claimed ? 'claimed' : ''}" data-action="daily" aria-label="${claimed ? '今日签到奖励已领取，查看签到' : '每日签到，领取今日奖励'}"><span class="daily-checkin-icon">${icon('gift')}</span><span class="daily-checkin-label">${claimed ? '已领取' : '签到'}</span></button>`;
   }
+  function collectionChoices() {
+    const category=profile.selectedCollection;
+    return `<div class="home-collection-controls"><details class="collection-picker"><summary aria-label="图谱选择，当前${collectionLabels[category]}"><span class="collection-picker-title">图谱选择</span> <b>${collectionLabels[category]}</b>${icon('arrow','collection-chevron')}</summary><div class="collection-menu"><div class="collection-options" role="group" aria-label="选择下一局图谱">${C.collectionTypes.map(type=>`<button data-action="quick-collection" data-category="${type}" aria-pressed="${category===type}">${collectionLabels[type]}${category===type?icon('check'):''}</button>`).join('')}</div><button class="collection-browse" data-action="flower-album">查看收藏 ${icon('arrow')}</button></div></details></div>`;
+  }
   function home() {
     const resume = C.canEnterLevel(profile, homeLevel) ? homeLevel : C.resumeLevel(profile), current = C.levelConfig(resume);
+    const saved=C.Game.restore(profile.temporary),continuing=saved?.config.id===resume;
     const beginning = Math.min(46, Math.max(1, resume - 2));
-    return `<div class="page home-page">${header()}<main><section class="welcome-panel"><div class="welcome-copy"><div class="hero-artwork"><span class="little-flower" aria-hidden="true">${icon('leaf')}</span>${gardenArt()}<span class="ground-candies" aria-hidden="true">${[
+    return `<div class="page home-page">${header()}<main><section class="welcome-panel"><div class="welcome-copy">${collectionChoices()}<div class="hero-artwork"><div class="hero-scene"><span class="little-flower" aria-hidden="true">${icon('leaf')}</span>${gardenArt()}<span class="ground-candies" aria-hidden="true">${[
       [0,3,8,15,-22],[1,23,16,11,22],[2,42,7,10,-35],[3,53,18,12,15],[0,72,10,14,-18],[5,80,16,11,29]
-    ].map(([color,x,y,size,angle])=>`<span class="ground-candy" style="--scatter-x:${x}%;--scatter-y:${y}px;--scatter-size:${size}px;--scatter-angle:${angle}deg">${sweet({color})}</span>`).join('')}</span></div>${dailyCard()}</div></section><section class="journey-preview"><div class="section-title"><h2>闯关选择</h2><button class="text-button" data-action="levels">查看全部 50 关 ${icon('arrow')}</button></div><div class="chapter-preview"><div class="home-level-picker"><button class="level-step" data-action="home-step" data-delta="-1" aria-label="选择上一关" ${resume===1?'disabled':''}>${icon('back')}</button><div class="mini-trail" aria-label="左右滑动选择关卡">${Array.from({length:5},(_,i)=>levelNode(beginning+i,true)).join('')}</div><button class="level-step" data-action="home-step" data-delta="1" aria-label="选择下一关" ${!C.canEnterLevel(profile,resume+1)?'disabled':''}>${icon('arrow')}</button></div></div></section><div class="home-action"><button class="button primary start-button" data-action="start" data-id="${resume}">开始闯关</button><span class="start-note">第 ${resume} 关 · ${current.chapter} <i></i> ${current.difficulty}</span></div></main>${footer()}</div>`;
+    ].map(([color,x,y,size,angle])=>`<span class="ground-candy" style="--scatter-x:${x}%;--scatter-y:${y}px;--scatter-size:${size}px;--scatter-angle:${angle}deg">${sweet({color})}</span>`).join('')}</span></div></div>${dailyCard()}</div></section><section class="journey-preview"><div class="section-title"><h2>闯关选择</h2><button class="text-button" data-action="levels">查看全部 50 关 ${icon('arrow')}</button></div><div class="chapter-preview"><div class="home-level-picker"><button class="level-step" data-action="home-step" data-delta="-1" aria-label="选择上一关" ${resume===1?'disabled':''}>${icon('back')}</button><div class="mini-trail" aria-label="左右滑动选择关卡">${Array.from({length:5},(_,i)=>levelNode(beginning+i,true)).join('')}</div><button class="level-step" data-action="home-step" data-delta="1" aria-label="选择下一关" ${!C.canEnterLevel(profile,resume+1)?'disabled':''}>${icon('arrow')}</button></div></div></section><div class="home-action"><button class="button primary start-button" data-action="${continuing?'return-game':'start'}" data-id="${resume}">${continuing?'继续闯关':'开始闯关'}</button><span class="start-note">第 ${resume} 关 · ${current.chapter} <i></i> ${current.difficulty}</span></div></main>${footer()}</div>`;
   }
   function levelNode(id, mini = false) {
     const locked = !C.canEnterLevel(profile, id), current = id === (mini ? C.canEnterLevel(profile,homeLevel) ? homeLevel : C.resumeLevel(profile) : mapSelection()), stars = profile.stars[id] || 0;
-    return `<button class="level-node ${locked ? 'locked' : current ? 'current' : stars ? 'complete' : 'unplayed'} ${mini ? 'mini' : ''}" data-action="${mini?'home-select':'level'}" data-id="${id}" aria-label="第 ${id} 关，${locked ? '未解锁' : stars ? `${stars} 星` : '可挑战'}" aria-disabled="${locked}" aria-pressed="${current}"><span class="node-circle">${id}${locked ? `<span class="node-lock">${icon('lock')}</span>` : ''}</span><span class="node-stars">${starIcons(stars)}</span>${!mini ? `<small>${stars ? esc(CandyFlowers.forLevel(id).name) : '未知'}</small>` : ''}</button>`;
+    return `<button class="level-node ${locked ? 'locked' : current ? 'current' : stars ? 'complete' : 'unplayed'} ${mini ? 'mini' : ''}" data-action="${mini?'home-select':'level'}" data-id="${id}" aria-label="第 ${id} 关，${locked ? '未解锁' : stars ? `${stars} 星` : '可挑战'}" aria-disabled="${locked&&(mini||!stars)}" aria-pressed="${current}"><span class="node-circle">${mini?id:stars?`<img class="node-photo" src="${esc(collectionEntry(profile.selectedCollection,id).image)}" alt="" loading="lazy">`:'<span class="node-unknown" aria-hidden="true">?</span>'}${locked&&mini ? `<span class="node-lock">${icon('lock')}</span>` : ''}</span>${mini?'':`<span class="node-level-label">第 ${id} 关</span>`}<span class="node-stars">${starIcons(stars)}</span></button>`;
   }
   function chooseHomeLevel(id) {
     if (!C.canEnterLevel(profile,id)) return;
@@ -215,10 +229,10 @@
     mapLevel=id;render();
     document.querySelector(`.level-path [data-id="${id}"]`)?.focus({preventScroll:true});
   }
-  function collectedFlowerCount() { return Array.from({length:50},(_,i)=>profile.stars[i+1]).filter(stars=>stars>0).length; }
+  function collectedFlowerCount() { return profile.collections.flowers.length; }
   function levels() {
     const beginning = chapter * 10 + 1, info = C.chapterInfo(chapter), resume = mapSelection();
-    return `<div class="page map-page">${header()}<main><div class="map-heading"><div class="map-title-row"><div class="map-title-main"><h1>${C.chapters[chapter]}</h1><button class="flower-collection" data-action="flower-album" aria-label="查看全部50朵花卡，已收集${collectedFlowerCount()}朵"><span>花卡<b>${collectedFlowerCount()}</b>/50</span></button></div><div class="map-navigation play-navigation" role="group" aria-label="地图导航"><button class="icon-button map-home" data-action="home" aria-label="主页">${icon('home')}</button>${C.Game.restore(profile.temporary)?`<button class="challenge-button" data-action="return-game">${icon('undo')}<span>返回游戏</span></button>`:''}</div></div><p class="chapter-description">${info.description}</p><div class="chapter-pager"><button class="icon-button" data-action="chapter" data-delta="-1" ${chapter===0?'disabled':''} aria-label="上一章">${icon('back')}</button><span>第 ${chapter+1} 章 / 共 5 章</span><button class="icon-button" data-action="chapter" data-delta="1" ${chapter===4?'disabled':''} aria-label="下一章">${icon('arrow')}</button></div></div><section class="map-canvas" aria-label="关卡路径"><div class="map-decoration left">${sweet({color:chapter%6})}</div><div class="map-decoration right">${sweet({color:(chapter+3)%6})}</div><div class="path-line" aria-hidden="true"></div><div class="level-path">${Array.from({length:10},(_,i)=>levelNode(beginning+i)).join('')}</div></section><div class="map-bottom"><button class="button primary" data-action="start" data-id="${resume}" ${C.canEnterLevel(profile,resume)?'':'disabled'}>挑战第 ${resume} 关</button></div></main>${footer()}</div>`;
+    return `<div class="page map-page">${header()}<main><div class="map-heading"><div class="map-title-row"><div class="map-title-main"><h1>${C.chapters[chapter]}</h1><button class="flower-collection" data-action="flower-album" aria-label="查看${collectionLabels[profile.selectedCollection]}，已收集${profile.collections[profile.selectedCollection].length}张"><span>图谱</span></button></div><div class="map-navigation play-navigation" role="group" aria-label="地图导航"><button class="icon-button map-home" data-action="home" aria-label="主页">${icon('home')}</button>${C.Game.restore(profile.temporary)&&C.canEnterLevel(profile,profile.temporary.id)?`<button class="challenge-button" data-action="return-game">${icon('undo')}<span>返回游戏</span></button>`:''}</div></div><p class="chapter-description">${info.description}</p><div class="chapter-pager"><button class="icon-button" data-action="chapter" data-delta="-1" ${chapter===0?'disabled':''} aria-label="上一章">${icon('back')}</button><span>第 ${chapter+1} 章 / 共 5 章</span><button class="icon-button" data-action="chapter" data-delta="1" ${chapter===4?'disabled':''} aria-label="下一章">${icon('arrow')}</button></div></div><section class="map-canvas" aria-label="关卡路径"><div class="map-decoration left">${sweet({color:chapter%6})}</div><div class="map-decoration right">${sweet({color:(chapter+3)%6})}</div><div class="path-line" aria-hidden="true"></div><div class="level-path">${Array.from({length:10},(_,i)=>levelNode(beginning+i)).join('')}</div></section><div class="map-bottom"><button class="button primary" data-action="start" data-id="${resume}" ${C.canEnterLevel(profile,resume)?'':'disabled'}>挑战第 ${resume} 关</button></div></main>${footer()}</div>`;
   }
   function targetVisual(config) { return config.type === 'color' ? sweet({ color: config.color }) : config.type === 'collect' ? sweet({ special: 'star' }) : `<span class="ice-symbol">${icon('ice')}</span>`; }
   function targetText(config) { return config.type === 'color' ? `收集${C.names[config.color]}` : config.type === 'collect' ? '让小熊糖落到最底部' : '消除冰块或其相邻糖果'; }
@@ -233,6 +247,22 @@
   }
   function updateHUD(frame = null) {
     if (!game || screen !== 'play') return;
+   
+    const review=document.querySelector('.hint-tool'),help=document.querySelector('.board-help'),settled=!!game.settled;
+    if(review){review.dataset.action=settled?'review-result':'hint';review.querySelector('span').textContent=settled?'查看结算':'提示';review.setAttribute('aria-label',settled?'查看本关结算':'提示可交换的糖果');if(settled)review.disabled=busy;}
+    if(help)help.textContent=settled?'本关已结束，最终棋盘已保留':game.state==='won'&&busy?'':'点击两颗相邻糖果，或轻轻滑动交换';
+    const tray=document.querySelector('.tool-tray'),showPostgame=settled&&['won','lost'].includes(game.state)&&!busy,showNext=showPostgame&&game.state==='won';
+    document.querySelector('.play-page')?.classList.toggle('completed-focus',showNext);
+    if(tray) {
+      const wasShown=tray.classList.contains('has-postgame');
+      if(showPostgame&&!tray.querySelector('.postgame-continue')) {
+        const continuation=document.createElement('div');continuation.className='postgame-continue';
+        continuation.innerHTML=game.state==='lost'?`<button class="button primary full" data-action="retry">再试一次 ${icon('undo')}</button>`:game.config.id<50?`<button class="button primary full" data-action="start" data-id="${game.config.id+1}" aria-label="下一关，第${game.config.id+1}关">下一关 ${icon('arrow')}</button>`:`<button class="button primary full" data-action="result-map">返回关卡地图 ${icon('flag')}</button>`;
+        tray.append(continuation);
+      }
+      tray.classList.toggle('has-postgame',showPostgame);
+      if(showPostgame&&!wasShown&&motion())tray.querySelector('.postgame-continue')?.animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.16,1,.3,1)'});
+    }
     const cfg = game.config, score = frame?.score ?? game.score, moves = frame?.moves ?? game.moves, progress = frame?.progress ?? game.progress;
     const remaining = Math.max(0, cfg.target - progress);
     for (const id of ['goal-remaining', 'mobile-target']) { const n = document.getElementById(id); if (n) n.textContent = remaining; }
@@ -252,18 +282,18 @@
     rating.setAttribute('aria-label',`${game.state==='lost'?'未通关，不获星级':`当前 ${count} 星`}，得分 ${score}`);
     rating.title=`完成目标保底 1 星；本关 2 / 3 星：${cfg.starScores.join(' / ')} 分。`;
     const instruction=document.querySelector('#board-instruction');
-    const low=game.state==='playing' && moves>0 && moves<5;
     if(instruction) {
-      const message=hammerMode?`${tool('hammer')} 点击要敲掉的糖果 · <button class="inline-cancel" data-action="cancel-hammer">取消</button>`:game.state==='lost'?(modalType?'本局已结束':'本局已结束 · <button class="inline-cancel" data-action="retry">再试一次</button>'):game.state==='won' && busy?'目标完成，剩余步数同步化作流星':low?`只剩 ${moves} 步，加油完成目标！`:'';
+      const message=hammerMode?`${tool('hammer')} 点击要敲掉的糖果 · <button class="inline-cancel" data-action="cancel-hammer">取消</button>`:game.state==='lost'?(showPostgame?'':'本局已结束'):'';
       if(instruction.dataset.message!==message) {instruction.innerHTML=message;instruction.dataset.message=message;}
       instruction.closest('.board-caption').hidden=!message;
-      instruction.classList.toggle('low-moves',low);instruction.setAttribute('role','status');
+      instruction.setAttribute('role','status');
     }
     const hint=document.querySelector('[data-action="hint"]');
     if(hint) hint.disabled=busy || paused || !!guideStep || !!discovery || hammerMode || game.state!=='playing';
     for (const item of Object.keys(C.prices)) {
       const button = document.querySelector(`.tool-button[data-item="${item}"]`);
       button.disabled = busy || paused || !!guideStep || !!discovery || game.state !== 'playing';
+      button.classList.toggle('animation-locked', busy);
       button.classList.toggle('selected', item === 'hammer' && hammerMode);
       button.classList.toggle('needs-purchase', !profile.inventory[item]);
       button.setAttribute('aria-label', `${itemNames[item]}，库存 ${profile.inventory[item]}${item==='hammer' && hammerMode?'，请选择目标糖果':''}`);
@@ -321,12 +351,18 @@
     document.querySelector('#board-instruction').innerHTML='';
     updateHUD(); scheduleHint();
   }
-  async function begin(id, replayGuide = false) {
-    if (!await mutate(p => C.enterLevel(p,id))) { closeModal(); toast('先完成前面的关卡，就能解锁这里'); return; }
+  async function begin(id, replayGuide = false, confirmed = false) {
+    if (!confirmed) {
+      if (!C.canEnterLevel(profile,id)) {toast('先完成前面的关卡，就能解锁这里');return;}
+      pendingStart={id,replayGuide};showModal('level-goal',pendingStart);return;
+    }
+    const admission=await mutate(p=>{C.refreshEnergy(p);if(!C.canEnterLevel(p,id))return 'locked';if(p.energy<1)return 'energy';return C.enterLevel(p,id)?'entered':'locked';});
+    if(admission!=='entered'){closeModal();refreshResources();if(admission==='energy')showModal('energy');else toast('先完成前面的关卡，就能解锁这里');return;}
     resetLessons(); feedback?.clear();
     clearTimeout(hintTimer); animationToken++; busy = false; paused = false; hammerMode = false; guideAdvance = false;
     selected = null; hintPair = []; result = null;
     homeLevel = null; hintVisible = false; game = new C.Game(id);
+    game.collection=profile.selectedCollection;
     gameResetId = profile.resetId; screen = 'play'; closeModal();
     guideStep = id === 1 && (replayGuide || !profile.guide) ? 1 : 0; guidePair = guideStep ? game.hint() : [];
     track('level_start', { level_id: id, level_type: game.config.type, energy: profile.energy });
@@ -363,7 +399,7 @@
     const top=Math.max(12,Math.min(shell.height-height-12,placeAbove?bounds.top-height-gap:bounds.bottom+gap));
     node.style.left=`${shell.left+left-section.left}px`;node.style.top=`${shell.top+top-section.top}px`;
     node.dataset.placement=placeAbove?'above':'below';
-    const card = box(node), pause = box(document.querySelector('.play-navigation'));
+    const card = box(node);
     const pointerX=Math.max(card.x+18,Math.min(card.x+card.w-18,center));
     const pointerFrom=placeAbove?card.y+card.h:card.y, pointerTo=placeAbove?bounds.top-6:bounds.bottom+6;
     const pointer=`<path class="coach-pointer" d="M${pointerX} ${pointerFrom} L${center} ${pointerTo}" marker-end="url(#coach-pointer-head)"/>`;
@@ -382,7 +418,7 @@
       arrow = `<g class="coach-arrow" transform="translate(${x} ${y}) rotate(${angle})"><rect x="-20" y="-13" width="40" height="26" rx="10"/><path d="M-12 -4H12m-5 -4 5 4-5 4M12 5H-12m5 -4-5 4 5 4"/></g>`;
     }
     coachRoot.dataset.step = discovery ? 'discovery' : guideStep;
-    coachRoot.innerHTML = `<svg class="coach-spotlight" width="100%" height="100%" viewBox="0 0 ${shell.width} ${shell.height}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="coach-pointer-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#fff7cd"/></marker><mask id="coach-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${shell.width}" height="${shell.height}"><rect width="${shell.width}" height="${shell.height}" fill="white"/><g fill="black">${targets.map(r => hole(r)).join('')}${hole(card,6)}${hole(pause,3)}</g></mask></defs><rect width="${shell.width}" height="${shell.height}" fill="#271c3b" fill-opacity=".72" mask="url(#coach-mask)"/>${rings}${pointer}${arrow}</svg>`;
+    coachRoot.innerHTML = `<svg class="coach-spotlight" width="100%" height="100%" viewBox="0 0 ${shell.width} ${shell.height}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="coach-pointer-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#fff7cd"/></marker><mask id="coach-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${shell.width}" height="${shell.height}"><rect width="${shell.width}" height="${shell.height}" fill="white"/><g fill="black">${targets.map(r => hole(r)).join('')}${hole(card,6)}</g></mask></defs><rect width="${shell.width}" height="${shell.height}" fill="#271c3b" fill-opacity=".72" mask="url(#coach-mask)"/>${rings}${pointer}${arrow}</svg>`;
   }
   function renderGuide() {
     const node = document.querySelector('#guide'); if (!node) return;
@@ -447,6 +483,8 @@
         }
         if(token!==animationToken)return;
         await claimBoardPickups(frame);
+      } else if(frame.kind==='fall') {
+        await animateFall(frame,token);
       } else if(frame.kind==='shuffle') {
         await animateShuffle(frame,token);
         if(token!==animationToken) return;
@@ -465,6 +503,25 @@
     if (presentLesson()) return;
     if (game.state !== 'playing') await finishGame();
     else scheduleHint();
+  }
+  async function animateFall(frame,token) {
+    drawBoard(frame);updateHUD(frame);
+    if(!motion() || token!==animationToken)return;
+    const board=document.querySelector('#board'),top=board?.querySelector('[data-cell="0"]'),below=board?.querySelector('[data-cell="8"]');
+    if(!top||!below)return;
+    const pitch=layoutRect(below).top-layoutRect(top).top,animations=[];
+    for(const movement of frame.movements || []) {
+      const pieces=board.querySelector(`[data-tile-id="${movement.id}"]`)?.querySelectorAll('.sweet,.board-tool');
+      if(!pieces?.length || movement.toRow<=movement.fromRow)continue;
+      const distance=(movement.fromRow-movement.toRow)*pitch,duration=Math.min(440,180+(movement.toRow-movement.fromRow)*28);
+      for (const piece of pieces) {
+      const animation=piece.animate([{transform:`translate3d(0,${distance}px,0)`},{transform:'translate3d(0,0,0)'}],{duration,easing:'cubic-bezier(.32,.02,.65,1)',fill:'both'});
+      gravityAnimations.add(animation);
+      animations.push(animation);
+      }
+    }
+    await Promise.all(animations.map(animation=>animation.finished.catch(()=>{})));
+    animations.forEach(animation=>{gravityAnimations.delete(animation);animation.cancel();});
   }
   async function animateBonusShot(frame, token) {
     if(!motion()) return;
@@ -542,11 +599,25 @@
     const finished = game, token=animationToken;
     settlingGame=finished; busy=true; updateHUD();
     try {
+      if(finished.state==='won' && !finished.specialBonusComplete) {
+        finished.settlementPhase='specials';
+        const frames=finished.nextSpecialBonus();
+        if(frames.length) await animate(frames,true);
+        if(game!==finished || token!==animationToken || profile.resetId!==gameResetId) return;
+      }
       if(finished.state==='won' && !finished.bonusComplete) {
+        finished.settlementPhase='moves';
         const frames=finished.nextBonus();
         if(frames.length) await animate(frames,true);
         if(game!==finished || token!==animationToken || profile.resetId!==gameResetId) return;
       }
+      if(finished.state==='won') {
+        finished.settlementPhase='cleanup';
+        const frames=finished.nextCleanup();
+        if(frames.length) await animate(frames,true);
+        if(game!==finished || token!==animationToken || profile.resetId!==gameResetId) return;
+      }
+      finished.settlementPhase='done';
       const settlement = Object.create(finished);
       const settled = await mutate(p => p.resetId === gameResetId ? C.settle(p, settlement) : null);
       if (game !== finished || token!==animationToken || profile.resetId !== gameResetId) return;
@@ -561,8 +632,8 @@
       showModal('result', {entrance:true}); if (game.state === 'won') sound('win');
     } finally { if(settlingGame===finished) settlingGame=null; }
   }
-  function navigate(next) {
-    if (screen === 'play' && game?.state === 'playing') { showModal('exit', next); return; }
+  async function navigate(next) {
+    if (screen === 'play' && game?.state === 'playing') { await leaveGame(next); return; }
     if (next === 'levels' && screen === 'home') {mapLevel=null;chapter = Math.floor((C.resumeLevel(profile)-1)/10);}
     resetLessons(); feedback?.clear(); screen = next; selected = null; clearTimeout(hintTimer); render(); app.scrollTop = 0;
   }
@@ -576,23 +647,24 @@
   }
   async function restoreTemporary() {
     const snapshot=await mutate(p=>{
-      const saved=C.Game.restore(p.temporary);if(!saved || p.settledRuns?.includes(saved.pickupRun))return null;
+      const saved=C.Game.restore(p.temporary);if(!saved || !C.canEnterLevel(p,saved.config.id) || p.settledRuns?.includes(saved.pickupRun))return null;
       p.active={id:saved.config.id,startedAt:saved.startedAt};p.lastLevel=saved.config.id;
       return saved.serialize();
     });
     const restored=C.Game.restore(snapshot);
-    if(!restored){toast('暂无可继续的对局');render();return;}
+    if(!restored){const existing=C.Game.restore(profile.temporary);toast(existing&&!C.canEnterLevel(profile,existing.config.id)?'该存档关卡尚未解锁，请先完成前面的关卡':'暂无可继续的对局');render();return;}
     clearTimeout(hintTimer);animationToken++;resetLessons();feedback?.clear();
     game=restored;gameResetId=profile.resetId;screen='play';busy=false;paused=false;hammerMode=false;
     selected=null;hintPair=[];hintVisible=false;guideStep=0;guideAdvance=false;result=null;
     closeModal();queueLessons();render();presentLesson();scheduleHint();
   }
   function closeModal() {
+    if(modalType==='level-goal')pendingStart=null;
     modalRoot.innerHTML = ''; modalType = null; document.body.classList.remove('modal-open'); app.inert = false; scheduleCoach(); syncHeroDemo();
     previousFocus?.focus?.({ preventScroll: true }); previousFocus = null;
   }
   function referenceContent(type) {
-    const lesson=candyLessons[type], origins={row:'横向 4 连生成',col:'纵向 4 连生成',bomb:'L / T 形连线生成',rainbow:'直线 5 连生成',star:'收集关定期补充',ice:'冰块关的固定障碍'};
+    const lesson=candyLessons[type], origins={row:'横向 4 连生成',col:'纵向 4 连生成',bomb:'L / T 形连线生成',rainbow:'直线 5 连生成',star:'收集关定期补充',ice:'冰块关的固定冰层'};
     return `<span class="candy-reference-art">${lesson.tile?sweet(lesson.tile):icon('ice')}</span><h3>${lesson.name}</h3><p class="fine-print">${origins[type]}</p><p>${lesson.copy}</p>`;
   }
   function showModal(type, data = null) {
@@ -604,30 +676,32 @@
     }
     if (!modalType) previousFocus = document.activeElement;
     modalType = type; syncHeroDemo(); hintVisible=false; renderHint(); coachRoot.hidden = true; feedback?.clear(); let title = '', body = '', actions = '', cls = '';
-    if (type === 'pause' || type === 'exit') {
-      exitDestination=data==='home'?'home':'levels';
-      paused = true; clearTimeout(hintTimer); title = '退出当前关卡？';
-      body = `<div class="modal-emblem">${icon('flag')}</div><p>退出后返回${data==='home'?'花园':'选关页'}，<br>当前对局将自动保存，下次可返回游戏继续。</p>`;
-      actions = `<button class="button primary full" data-action="quit" data-next="${data || 'levels'}">${data === 'home' ? '回到花园' : '进入地图'}</button><button class="button secondary full" data-action="resume">继续游戏</button><button class="text-button pause-help" data-action="help">${icon('help')} 查看完整玩法</button>`;
+    if (type === 'level-goal') {
+      const cfg=C.levelConfig(data.id);title=`第 ${cfg.id} 关 · 目标任务`;cls='level-goal-modal';
+      const goal=cfg.type==='color'?`收集 ${cfg.target} 颗${C.names[cfg.color]}`:cfg.type==='collect'?`让 ${cfg.target} 个小熊糖落到最底部`:`消除 ${cfg.target} 块冰块`;
+      body=`<div class="level-goal-art">${targetVisual(cfg)}</div><p class="level-goal-copy">${goal}</p><p class="level-goal-moves">可用步数 <b>${cfg.moves}</b> 步</p>`;
+      actions='<button class="button primary full" data-action="confirm-start">开始挑战</button>';
     }
     if (type === 'result') {
       const won = game.state === 'won'; cls = 'result-modal'; title = won ? '又收集了一份快乐！' : '就差一点点';
       body = `<span class="modal-subtitle">第 ${game.config.id} 关 · ${game.config.chapter}</span><div class="result-emblem ${won ? 'win' : 'lose'}">${icon(won ? 'trophy' : 'heart')}</div>${won ? `<div class="result-stars" role="img" aria-label="本次获得 ${result.stars} 星" data-stars="${result.stars}">${[1,2,3].map(i=>`<span class="settlement-star" data-earned="${i<=result.stars}">${icon('star','star-outline')}<span class="star-color">${icon('star','filled')}</span></span>`).join('')}</div><p>这份甜蜜，属于认真思考的你。</p><div class="reward-line"><span>${icon('coin')} 金币</span><b>+${result.coins}</b></div>${result.item ? `<div class="reward-line"><span>${tool(result.item)} ${itemNames[result.item]}</span><b>+1</b></div>` : ''}${result.combo ? `<p class="fine-print">含连锁奖励 +${result.combo} 金币</p>` : ''}${result.streakBonus ? `<p class="fine-print">连续通关奖励 +${result.streakBonus} 金币</p>` : ''}<div class="result-summary"><span>流星奖励 ${game.bonusUsed} 颗</span><span>得分 ${game.score.toLocaleString()}</span></div>` : `<p>还差 <b>${Math.max(0, game.config.target - game.progress)}</b> ${game.config.type === 'ice' ? '块冰块' : game.config.type === 'collect' ? '个小熊糖' : '颗目标糖果'}，换个思路再试试吧。</p>`}`;
-      actions = won ? '<button class="button primary full" data-action="flower">获取本关花朵 '+icon('arrow')+'</button>' : `<button class="button primary full" data-action="retry">${icon('shuffle')} 再试一次</button><button class="button secondary full" data-action="result-map">返回关卡地图</button>`;
+      actions = won ? `<button class="button primary full" data-action="flower">查看奖励 ${icon('arrow')}</button>` : `<button class="button primary full" data-action="retry">再试一次</button><button class="button secondary full" data-action="result-map">返回关卡地图</button>`;
 
     }
     if (type === 'flower' || type === 'map-flower' || type === 'album-flower') {
-      const flowerId=type==='flower'?game.config.id:Number(data);
-      const flower=CandyFlowers.forLevel(flowerId);title=flower.name;cls='flower-modal';
-      body=`<span class="modal-subtitle">第 ${flowerId} 关 · ${flower.season} · 认识植物</span><i class="flower-scientific">${flower.scientific}</i><img class="flower-photo" src="${flower.image}" alt="${flower.name}（${flower.scientific}）实拍"><p class="flower-story">${flower.description}</p><dl class="flower-facts"><div><dt>常见花期</dt><dd>${flower.bloom}</dd></div><div><dt>生长习性</dt><dd>${flower.habitat}</dd></div></dl><p class="flower-season-note">花期随地区、品种及栽培条件变化。</p><details class="flower-sources"><summary>资料与图片来源</summary><p><a href="${flower.source}" target="_blank" rel="noopener noreferrer">植物名称与资料</a> · <a href="${flower.reference}" target="_blank" rel="noopener noreferrer">形态与习性参考</a></p><p>摄影：${esc(flower.artist)} · <a href="${flower.photoSource}" target="_blank" rel="noopener noreferrer">${esc(flower.photoTitle)}</a> · <a href="${flower.licenseUrl}" target="_blank" rel="noopener noreferrer">${esc(flower.license)}</a></p></details>`;
-      actions=type!=='flower'?'':game.config.id<50?`<button class="button primary full" data-action="start" data-id="${game.config.id+1}">继续下一关</button>`:'<p class="fine-print">第 50 关完成了，把这一朵温柔带回花园吧。</p>';
+      const entryId=type==='flower'?game.config.id:Number(data),category=type==='flower'?game.collection:type==='album-flower'?albumCategory:profile.selectedCollection;
+      const entry=collectionEntry(category,entryId);title=entry.name;cls='flower-modal';
+      const isFlower=category==='flowers';
+      body=`<span class="modal-subtitle">第 ${entryId} 关 · ${collectionLabels[category]}</span><i class="flower-scientific">${esc(entry.scientific)}</i>${collectionImage(entry)}<p class="flower-story">${esc(entry.description)}</p><dl class="flower-facts">${category!=='animals'?`<div><dt>${isFlower?'季节':'观赏季节'}</dt><dd>${esc(entry.season)}</dd></div>`:''}${isFlower?`<div><dt>常见花期</dt><dd>${esc(entry.bloom)}</dd></div>`:''}<div><dt>${category==='animals'?'栖息环境':'生长习性'}</dt><dd>${esc(entry.habitat)}</dd></div></dl>${category!=='animals'?`<p class="flower-season-note">${isFlower?'花期随地区、品种及栽培条件变化。':'按代表性观赏季节排序；常绿树不限冬季观赏，物候随地区变化。'}</p>`:''}<details class="flower-sources"><summary>资料与图片来源</summary><p><a href="${esc(entry.source)}" target="_blank" rel="noopener noreferrer">物种资料</a> · <a href="${esc(entry.reference)}" target="_blank" rel="noopener noreferrer">更多参考</a></p><p>摄影：${esc(entry.artist)} · <a href="${esc(entry.photoSource)}" target="_blank" rel="noopener noreferrer">原始照片</a> · <a href="${esc(entry.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(entry.license)}</a></p></details>`;
+      actions=type!=='flower'?'':game.config.id<50?`<button class="button primary full" data-action="start" data-id="${game.config.id+1}">继续下一关</button>`:'<p class="fine-print">第 50 关完成了，回图谱看看收藏吧。</p>';
       if(type==='flower')actions+='<button class="button secondary full" data-action="result-map">返回关卡地图</button>';
     }
     if (type === 'flower-album') {
-      title='花卡图鉴';cls='flower-album-modal';
-      body=`<p class="album-summary">已收集花卡 <b>${collectedFlowerCount()}</b> / 50 朵花卡</p><div class="flower-album-grid" aria-label="按关卡和花季排列的50朵花卡">${Array.from({length:50},(_,i)=>{
-        const id=i+1,flower=CandyFlowers.forLevel(id),collected=profile.stars[id]>0;
-        return `<button class="album-card ${collected?'collected':'unknown'}" data-action="album-flower" data-id="${id}" aria-label="第${id}关，${collected?esc(flower.name)+'，已收集，查看详情':'未知，通关后收集'}" ${collected?'':'disabled'}>${collected?`<img class="album-photo" src="${flower.image}" alt="${esc(flower.name)}" loading="lazy">`:'<span class="album-placeholder" aria-hidden="true">?</span>'}<span class="album-card-name">${collected?esc(flower.name):'未知'}</span><small>第 ${id} 关 · ${collected?'已收集':'待收集'}</small></button>`;
+      title='收藏图谱';cls='flower-album-modal';
+      const category=albumCategory,count=profile.collections[category].length,chosen=profile.selectedCollection===category;
+      body=`<div class="atlas-tabs" role="group" aria-label="选择图谱类别">${C.collectionTypes.map(key=>`<button data-action="album-category" data-category="${key}" aria-pressed="${key===category}">${collectionLabels[key]}</button>`).join('')}</div><div class="atlas-selection"><p class="album-summary">已收集 <b>${count}</b> / 50 张</p><button class="atlas-select" data-action="select-collection" data-category="${category}" ${chosen?'disabled':''}>${chosen?'已选择'+collectionLabels[category]:'选择'+collectionLabels[category]+'闯关'}</button></div><p class="atlas-note">${category==='animals'?'':'按春、夏、秋、冬排列。'}通关只收集所选图谱；切换后从下一局生效。</p><div class="flower-album-grid" aria-label="${collectionLabels[category]}的50张收藏">${Array.from({length:50},(_,i)=>{
+        const id=i+1,entry=collectionEntry(category,id),collected=hasCollection(category,id);
+        return `<button class="album-card ${collected?'collected':'unknown'}" data-action="album-flower" data-id="${id}" aria-label="第${id}关，${collected?esc(entry.name)+'，已收集，查看详情':'未知，通关后收集'}" ${collected?'':'disabled'}>${collected?collectionImage(entry,'album-photo'):'<span class="album-placeholder" aria-hidden="true">?</span>'}<span class="album-card-name">${collected?esc(entry.name):'未知'}</span><small>第 ${id} 关 · ${collected?'已收集':'待收集'}</small></button>`;
       }).join('')}</div>`;
     }
     if (type === 'settings') {
@@ -641,7 +715,7 @@
     }
     if (type === 'help') {
       title = '快乐，就这么简单'; cls = 'help-modal';
-      body = `<div class="help-line"><b>01</b><div><h3>相邻交换，三颗消除</h3><p>点击两颗上下或左右相邻的糖果，或在棋盘上滑动。无效交换会回弹，不扣步数。键盘方向键移动焦点，空格选中交换。</p></div></div><div class="help-line"><b>02</b><div><h3>多连一颗，惊喜加倍</h3><p>横 / 竖 4 连生成同行 / 同列条纹糖；L / T 形生成 3×3 炸弹；直线 5 连生成彩虹糖，交换后消除对方颜色。</p></div></div><div class="help-line"><b>03</b><div><h3>特殊糖果，也能搭配</h3><p>条纹 + 条纹清一行一列；条纹 + 炸弹清 3 行 3 列；双炸弹清 5×5；双彩虹清全场普通糖果。</p></div></div><div class="help-line"><b>04</b><div><h3>记住每一关的小目标</h3><p>颜色关收集指定糖果；冰块可通过本格或相邻消除解冻；小熊糖需要落到底部收集。小熊糖开局带 1 颗，后续按本关节奏补充。</p></div></div><div class="help-line"><b>05</b><div><h3>让花园慢慢长大</h3><p>${unlimitedEnergy ? '测试期间无限体力，入场、失败、退出均不扣体力。' : '每局消耗 1 体力，30 分钟恢复 1 点，上限 5 点。'}完成目标后，全部剩余步数会一次性化成流星，同步发射，击碎糖果或激发特殊效果，全部得分计入最终评星。二星 / 三星门槛按目标类型区分：颜色收集 15,000 / 24,000 分，冰块 5,000 / 9,000 分，小熊糖落底 20,000 / 33,000 分。完成目标保底 1 星，失败不获星级。${unlimitedEnergy ? '' : '退出不返还体力。'}</p></div></div><p class="fine-print">当前为测试版本：无需登录，无广告和内购。关卡为初始数值配置，尚未完成逐关难度调优。</p>`;
+      body = `<div class="help-line"><b>01</b><div><h3>相邻交换，三颗消除</h3><p>点击两颗上下或左右相邻的糖果，或在棋盘上滑动。无效交换会回弹，不扣步数。键盘方向键移动焦点，空格选中交换。</p></div></div><div class="help-line"><b>02</b><div><h3>多连一颗，惊喜加倍</h3><p>横 / 竖 4 连生成同行 / 同列条纹糖；L / T 形生成 3×3 炸弹；直线 5 连生成彩虹糖，交换后消除对方颜色。</p></div></div><div class="help-line"><b>03</b><div><h3>特殊糖果，也能搭配</h3><p>两颗横糖清各自所在行，同一行只清一行；两颗竖糖清各自所在列，同一列只清一列；横糖 + 竖糖清一行一列；炸弹 + 横糖清 3 行，炸弹 + 竖糖清 3 列，靠近边缘时按棋盘范围消除；双炸弹清 5×5；双彩虹清全场普通糖果。</p></div></div><div class="help-line"><b>04</b><div><h3>记住每一关的小目标</h3><p>颜色关收集指定糖果；冰块可通过本格或相邻消除解冻；小熊糖需要落到底部收集。小熊糖开局带 1 颗，后续按本关节奏补充。</p></div></div><div class="help-line"><b>05</b><div><h3>让花园慢慢长大</h3><p>${unlimitedEnergy ? '测试期间无限体力，入场、失败、退出均不扣体力。' : '每局消耗 1 体力，30 分钟恢复 1 点，上限 5 点。'}完成目标后，先触发达标时场上已有的特效并完成连锁，再把全部剩余步数一次性化成流星。期间新生成、未被命中的特效留到流星阶段处理，流星结束后，再触发剩余特效；这次收尾不再生成新特效，全部得分计入最终评星。二星 / 三星门槛按目标类型区分：颜色收集 15,000 / 24,000 分，冰块 5,000 / 9,000 分，小熊糖落底 20,000 / 33,000 分。完成目标保底 1 星，失败不获星级。${unlimitedEnergy ? '' : '退出不返还体力。'}</p></div></div><p class="fine-print">当前为测试版本：无需登录，无广告和内购。每章包含热身、渐进挑战与放松关，第 5、10 关有专门的开局布局。</p>`;
       actions = '<button class="button primary full" data-action="candy-help">认识特殊糖果</button><button class="button secondary full" data-action="close">知道啦</button>';
     }
     if (type === 'daily') {
@@ -734,6 +808,7 @@
     track('item_use', { level_id: game.config.id, item, remaining: profile.inventory[item] }); updateHUD(); await animate(frames);
   }
   document.addEventListener('click', async event => {
+    const picker=document.querySelector('.collection-picker[open]');if(picker&&!picker.contains(event.target))picker.open=false;
     if (profilePending) return;
     const button = event.target.closest('button'); if (!button || button.disabled) return;
     if (button.dataset.cell !== undefined) { if (performance.now() < suppressClickUntil) return; chooseCell(Number(button.dataset.cell)); return; }
@@ -744,23 +819,26 @@
     if (screen === 'play' && (guideStep || discovery) && ['item', 'hint', 'settings', 'shop'].includes(action)) { toast('先完成引导，或点击“跳过”'); return; }
     profilePending = true;
     try { switch (action) {
-      case 'home': case 'levels': navigate(action); break;
+      case 'home': case 'levels': await navigate(action); break;
       case 'return-game': await restoreTemporary(); break;
       case 'home-step': chooseHomeLevel((homeLevel || C.resumeLevel(profile))+Number(button.dataset.delta)); break;
       case 'home-select': if(performance.now()>=suppressClickUntil) chooseHomeLevel(id); break;
       case 'chapter': chapter = Math.max(0, Math.min(4, chapter + Number(button.dataset.delta))); render(); break;
-      case 'level': if (!C.canEnterLevel(profile, id)) toast(`先完成第 ${id - 1} 关，就能解锁这里`); else {chooseMapLevel(id);if(profile.stars[id])showModal('map-flower',id);} break;
+      case 'level': if(profile.stars[id]){if(C.canEnterLevel(profile,id))chooseMapLevel(id);showModal('map-flower',id);}else if(!C.canEnterLevel(profile,id))toast(`先完成第 ${id - 1} 关，就能解锁这里`);else chooseMapLevel(id);break;
       case 'start': await begin(id); break;
+      case 'confirm-start': {const pending=pendingStart;closeModal();if(pending)await begin(pending.id,pending.replayGuide,true);break;}
       case 'replay-guide': await begin(1, true); break;
-      case 'pause': case 'exit': if (game?.state === 'playing') showModal('exit','levels'); else navigate('levels'); break;
-      case 'resume': paused = false; closeModal(); drawBoard(); updateHUD(); scheduleHint(); break;
-      case 'quit': await leaveGame(button.dataset.next || 'levels'); break;
+      case 'pause': case 'exit': await navigate('levels'); break;
       case 'flower': if(game?.state==='won' && result) showModal('flower'); break;
-      case 'flower-album': albumScroll=0;albumFocus=0;showModal('flower-album');break;
-      case 'album-flower': if(profile.stars[id]){albumScroll=modalRoot.querySelector('.flower-album-grid').scrollTop;albumFocus=id;showModal('album-flower',id);}break;
-      case 'close': if(modalType==='album-flower'){showModal('flower-album');break;} if(modalType==='flower') {showModal('result');break;} if (['pause','exit'].includes(modalType)) { paused=false;closeModal();drawBoard();updateHUD();scheduleHint(); } else if (paused && game?.state === 'playing') showModal('exit',exitDestination); else { closeModal(); updateHUD(); scheduleHint(); } break;
+      case 'flower-album': albumCategory=profile.selectedCollection;albumScroll=0;albumFocus=0;showModal('flower-album');break;
+      case 'album-category': if(C.collectionTypes.includes(button.dataset.category)){albumCategory=button.dataset.category;albumScroll=0;albumFocus=0;showModal('flower-album');modalRoot.querySelector(`[data-category="${albumCategory}"]`)?.focus();}break;
+      case 'select-collection': if(C.collectionTypes.includes(button.dataset.category)){await mutate(p=>{p.selectedCollection=button.dataset.category;});showModal('flower-album');toast(`已选择${collectionLabels[profile.selectedCollection]}，下一局收集这一类`);}break;
+      case 'quick-collection': if(C.collectionTypes.includes(button.dataset.category)){await mutate(p=>{p.selectedCollection=button.dataset.category;});render();document.querySelector('.collection-picker summary')?.focus({preventScroll:true});}break;
+      case 'album-flower': if(hasCollection(albumCategory,id)){albumScroll=modalRoot.querySelector('.flower-album-grid').scrollTop;albumFocus=id;showModal('album-flower',id);}break;
+      case 'close': if(modalType==='album-flower'){showModal('flower-album');break;} if(modalType==='flower') {closeModal();drawBoard();updateHUD();document.querySelector('.exit-button')?.focus();break;} closeModal();updateHUD();scheduleHint();break;
       case 'help': case 'settings': case 'daily': case 'energy': case 'shop': showModal(action); break;
       case 'claim': { const amount = await mutate(p => C.claimDaily(p)); if (amount) { track('daily_claim', { coins: amount }); closeModal(); render(); toast(`收好今天的小惊喜，+${amount} 金币`); } else { showModal('daily'); refreshResources(); toast('今天的礼物已经领取'); } break; }
+      case 'review-result': if(game?.settled && result)showModal('result');break;
       case 'toggle-sound': feedback?.clear(); await mutate(p => { p.settings.sound = !p.settings.sound; }); showModal('settings'); break;
       case 'toggle-motion': feedback?.clear(); await mutate(p => { p.settings.motion = !p.settings.motion; }); applySettings(); showModal('settings'); break;
       case 'reset': showModal('reset'); break;
@@ -826,14 +904,14 @@
       }
       if (event.key === 'Escape') {
         if(modalType==='album-flower'){showModal('flower-album');}
-        else if(modalType==='flower') {showModal('result');}
-        else if (['pause','exit'].includes(modalType)) { paused = false; closeModal(); updateHUD(); scheduleHint(); }
-        else if (modalType !== 'result' || game?.state === 'lost') { if (paused && game?.state === 'playing') showModal('exit',exitDestination); else { closeModal(); updateHUD(); scheduleHint(); } }
+        else if(modalType==='flower') {closeModal();drawBoard();updateHUD();}
+        else if (modalType !== 'result' || game?.state === 'lost') {closeModal();updateHUD();scheduleHint();}
       }
       return;
     }
+    const picker=document.querySelector('.collection-picker[open]');if(event.key==='Escape'&&picker){event.preventDefault();picker.open=false;picker.querySelector('summary').focus();return;}
     if (screen !== 'play') return;
-    if (event.key === 'Escape' && !busy) { event.preventDefault(); showModal(game?.state==='playing'?'exit':'result','levels'); return; }
+    if (event.key === 'Escape' && !busy) { event.preventDefault();if(game?.state==='playing')navigate('levels').catch(()=>toast('对局保存失败，请重试'));else if(result)showModal('result');return; }
     const cell = event.target.closest('[data-cell]'); if (!cell) return;
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[event.key];
     if (delta) { event.preventDefault(); const index = Number(cell.dataset.cell), next = index + delta; if (next >= 0 && next < 64 && C.adjacent(index, next)) document.querySelector(`[data-cell="${next}"]`)?.focus(); }

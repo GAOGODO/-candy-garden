@@ -852,6 +852,7 @@
     "seasonOrder": 5
   }
 ];
+  for(const entry of flowers){if(entry.season==='早春')entry.season='春季';entry.seasonOrder=['春季','夏季','秋季','冬季'].indexOf(entry.season)+1;}
   function forLevel(id){if(!Number.isInteger(id)||id<1||id>50)throw new Error('花朵关卡不存在');return {id,index:id-1,...flowers[id-1]};}
   return {forLevel,flowers:flowers.map(p=>({...p}))};
 });
