@@ -531,7 +531,7 @@
     const reward = [20, 30, 40, 50, 60, 80, 100][p.dailyStreak - 1];
     p.dailyDate = dateKey(now); p.coins += reward; return reward;
   }
-  function settle(p, game) {
+  function settle(p, game, now = Date.now()) {
     if (game.settled || !['won', 'lost'].includes(game.state) || game.state === 'won' && (!game.bonusComplete || game.hasPendingSpecialBonus() || game.hasRemainingSpecials())) return null;
     const run=typeof game.pickupRun==='string' && /^run-[A-Za-z0-9-]{1,90}$/.test(game.pickupRun)?game.pickupRun:null;
     p.settledRuns ||= [];
@@ -539,6 +539,13 @@
     if(run)p.settledRuns=[...p.settledRuns,run].slice(-100);
     game.settled = true; p.active = null; p.temporary = null;
     if (game.state === 'lost') { p.streak = 0; return { coins: 0, stars: 0, item: null }; }
+    // Successful rounds return their admission cost in the same deduplicated
+    // transaction as rewards. Keep recovery progress unless the cap is reached.
+    if (!TEST_UNLIMITED_ENERGY) {
+      refreshEnergy(p, now);
+      p.energy = Math.min(5, p.energy + 1);
+      if (p.energy === 5) p.energyAt = now;
+    }
     const first = !p.stars[game.config.id];
     normalizeCollections(p);
     const collection=collectionTypes.includes(game.collection)?game.collection:'flowers', collectionNew=!p.collections[collection].includes(game.config.id);

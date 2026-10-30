@@ -141,7 +141,7 @@ test('有限体力恢复：上限5，每30分钟1点，确认入场扣1且零体
  for(let n=0;n<5;n++)assert.equal(C.enterLevel(p,1,now+n*1000),true);assert.equal(p.energy,0);assert.equal(C.enterLevel(p,1,now+5000),false);assert.equal(p.energyAt,now);
  C.refreshEnergy(p,now+C.ENERGY_INTERVAL-1);assert.equal(p.energy,0);C.refreshEnergy(p,now+C.ENERGY_INTERVAL);assert.equal(p.energy,1);assert.equal(p.energyAt,now+C.ENERGY_INTERVAL);assert.equal(C.enterLevel(p,1,now+C.ENERGY_INTERVAL),true);assert.equal(p.energy,0);
  C.refreshEnergy(p,now+C.ENERGY_INTERVAL*10);assert.equal(p.energy,5);assert.equal(C.enterLevel(p,1,now+C.ENERGY_INTERVAL*10),true);assert.equal(p.energy,4);assert.equal(p.energyAt,now+C.ENERGY_INTERVAL*10);
- const won=bare();won.state='won';won.bonusComplete=true;C.settle(p,won);assert.equal(p.energy,4);const lost=bare();lost.state='lost';C.settle(p,lost);assert.equal(p.energy,4);
+ const won=bare();won.state='won';won.bonusComplete=true;C.settle(p,won);assert.equal(p.energy,5);C.enterLevel(p,1);const lost=bare();lost.state='lost';C.settle(p,lost);assert.equal(p.energy,4);
 });
 
 test('锁定关卡不能扣体力；存档容错与中断对局重置连胜', () => {

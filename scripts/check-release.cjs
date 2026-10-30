@@ -117,6 +117,53 @@ function watch(page, base) {
     const addCoin = p => p.evaluate(async key => { const store = await CandyProfiles(Candy, key); await store.update(p => p.coins++); }, key);
     await Promise.all([addCoin(page), addCoin(other)]); assert.equal((await saved(page)).coins, before.coins + 2);
     await context.close(); report.cases.push('正式存档多标签页事务更新无丢失');
+    const energyContext = await browser.newContext({ viewport: { width: 390, height: 752 }, reducedMotion: 'reduce' });
+    await energyContext.addInitScript(key => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, energy: 1, energyAt: Date.now(), guide: true, seenSpecials: ['row', 'col', 'bomb', 'rainbow', 'star', 'ice'], settings: { sound: false, motion: false } }));
+      Object.defineProperty(window, 'Candy', { configurable: true, set(api) {
+        const Game = api.Game;
+        api.Game = class extends Game {
+          constructor(...args) { super(...args); window.qaGame = this; }
+          static restore(...args) { const g = Game.restore(...args); if (g) window.qaGame = g; return g; }
+        };
+        Object.defineProperty(window, 'Candy', { value: api, writable: true, configurable: true });
+      } });
+    }, key);
+    const energyPage = await energyContext.newPage(); watch(energyPage, base); await ready(energyPage, base);
+    await energyPage.locator('.start-button').click(); await energyPage.locator('[data-action="confirm-start"]').click();
+    await energyPage.waitForFunction(() => document.querySelector('#board')?.getAttribute('aria-busy') === 'false');
+    assert.equal((await saved(energyPage)).energy, 0);
+    await energyPage.locator('.play-navigation [data-action="home"]').click();
+    await energyPage.locator('.start-button').waitFor();
+    assert.ok((await saved(energyPage)).temporary);
+    await ready(energyPage, base); assert.ok((await saved(energyPage)).temporary);
+    await energyPage.locator('.start-button').click(); await energyPage.waitForFunction(() => document.querySelector('#board')?.getAttribute('aria-busy') === 'false');
+    assert.equal((await saved(energyPage)).energy, 0);
+    async function finalMove(won) {
+      await energyPage.evaluate(won => {
+        const g = qaGame; let seed = 8; g.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        g.randomDrops = false; g.moves = 1; g.progress = won ? g.config.target - 1 : 0;
+        g.board = Array.from({ length: 64 }, (_, i) => g.tile((i % 8 + Math.floor(i / 8) * 2) % g.config.colors));
+        for (const at of [0, 2, 9]) g.board[at] = g.tile(won ? g.config.color : (g.config.color + 1) % g.config.colors);
+        g.board[1] = g.tile(won ? (g.config.color + 1) % g.config.colors : g.config.color);
+      }, won);
+      await energyPage.locator('[data-cell="1"]').click(); await energyPage.locator('[data-cell="9"]').click();
+      await energyPage.locator('.result-modal').waitFor();
+    }
+    await finalMove(true); assert.equal(await energyPage.evaluate(() => qaGame.state), 'won');
+    assert.equal((await saved(energyPage)).energy, 1); assert.equal(await energyPage.locator('#energy-value').textContent(), '1/5');
+    await energyPage.locator('[data-action="flower"]').click(); await energyPage.locator('.flower-modal .modal-close').click();
+    await energyPage.locator('[data-action="review-result"]').click();
+    await energyPage.locator('.result-modal').waitFor(); assert.equal((await saved(energyPage)).energy, 1);
+    await energyPage.locator('[data-action="flower"]').click(); await energyPage.locator('.flower-modal .modal-close').click();
+    await energyPage.locator('.postgame-continue button').click();
+    await energyPage.locator('[data-action="confirm-start"]').click();
+    await energyPage.waitForFunction(() => document.querySelector('#board')?.getAttribute('aria-busy') === 'false');
+    assert.equal((await saved(energyPage)).energy, 0);
+    await finalMove(false); assert.equal(await energyPage.evaluate(() => qaGame.state), 'lost');
+    assert.equal((await saved(energyPage)).energy, 0);
+    await ready(energyPage, base); assert.equal((await saved(energyPage)).energy, 0);
+    await energyContext.close(); report.cases.push('1点入场→0点续局→通关返还1点；查看结算不重复返还，下一局失败不返还');
     // Denied IndexedDB still uses only the new namespace and preserves its local backup.
     const fallback = await browser.newContext();
     await fallback.addInitScript(() => Object.defineProperty(window, 'indexedDB', { configurable: true, get() { throw Error('denied'); } }));

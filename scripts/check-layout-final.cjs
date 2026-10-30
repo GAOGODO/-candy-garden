@@ -27,6 +27,7 @@ async function seed(context,{motion=false,level=1}={}) {
  },{key,motion,level});
 }
 async function winFixture(p,{last=false}={}) {
+ const energyBefore=(await saved(p)).energy;
  await p.evaluate(({last})=>{const g=qaGame;let state=3;g.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};g.randomDrops=false;g.moves=last?1:4;g.progress=g.config.target-1;g.board=Array.from({length:64},(_,i)=>g.tile((i%8+Math.floor(i/8)*2)%g.config.colors));
   if(last){g.spawned=g.config.target;g.board[48]=g.tile(-1,'star');for(const at of [56,58,49])g.board[at]=g.tile(0);g.board[57]=g.tile(1);}
   else{for(const at of [0,2,9])g.board[at]=g.tile(0);g.board[1]=g.tile(1);g.board[40].special='row';g.board[62].special='bomb';}
@@ -34,6 +35,10 @@ async function winFixture(p,{last=false}={}) {
  },{last});
  await p.locator(`[data-cell="${last?57:1}"]`).click();await p.locator(`[data-cell="${last?49:9}"]`).click();
  await p.locator('.result-modal').waitFor({timeout:60000});
+ const energyAfter=(await saved(p)).energy;
+ assert.equal(energyAfter,Math.min(5,energyBefore+1));
+ assert.equal(await p.locator('#energy-value').textContent(),`${energyAfter}/5`);
+ (report.winEnergy ||= []).push({energyBefore,energyAfter,last});
 }
 async function bounds(p,selectors){return p.evaluate(selectors=>{const s=document.querySelector('.portrait-shell').getBoundingClientRect();return selectors.map(selector=>{const n=document.querySelector(selector),r=n.getBoundingClientRect();return {selector,visible:r.width>0&&r.height>0,fits:r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top-1&&r.bottom<=s.bottom+1,width:r.width,height:r.height,overflow:n.scrollWidth>n.clientWidth+1};});},selectors);}
 (async()=>{try{
